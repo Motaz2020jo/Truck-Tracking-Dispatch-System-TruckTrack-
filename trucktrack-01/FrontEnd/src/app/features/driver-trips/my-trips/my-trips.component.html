@@ -1,0 +1,588 @@
+<div class="container py-3 py-md-4 driver-trips-container">
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <h1 class="h4 fw-bold mb-1">My Trips</h1>
+      <p class="text-muted small mb-0">View your assigned schedule and start dispatched trips</p>
+    </div>
+    <button
+      type="button"
+      class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 text-nowrap"
+      [disabled]="isLoading()"
+      (click)="refreshTrips()"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+        <polyline points="21 3 21 9 15 9"></polyline>
+      </svg>
+      <span>Refresh</span>
+    </button>
+  </div>
+
+  <!-- Action Feedback Alerts -->
+  @if (actionSuccess()) {
+    <div
+      class="alert alert-success alert-dismissible fade show py-2 ps-3 pe-5 small d-flex align-items-center gap-2"
+      role="alert"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="flex-shrink-0"
+        aria-hidden="true"
+      >
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+      </svg>
+      <span>{{ actionSuccess() }}</span>
+      <button
+        type="button"
+        class="btn-close btn-sm"
+        aria-label="Close"
+        (click)="actionSuccess.set(null)"
+      ></button>
+    </div>
+  }
+
+  @if (actionError()) {
+    <div
+      class="alert alert-danger alert-dismissible fade show py-2 ps-3 pe-5 small d-flex align-items-center gap-2"
+      role="alert"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="flex-shrink-0"
+        aria-hidden="true"
+      >
+        <path
+          d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+        ></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+      <span>{{ actionError() }}</span>
+      <button
+        type="button"
+        class="btn-close btn-sm"
+        aria-label="Close"
+        (click)="actionError.set(null)"
+      ></button>
+    </div>
+  }
+
+  <!-- Active In-Transit Banner -->
+  @if (activeInTransitTrip(); as activeTrip) {
+    <div class="alert alert-primary border-primary-subtle shadow-sm mb-3 p-3">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 w-100">
+        <div>
+          <span class="badge bg-primary mb-1 d-inline-flex align-items-center gap-1">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="2"></circle>
+              <path d="M16.24 7.76a6 6 0 0 1 0 8.49"></path>
+              <path d="M7.76 16.24a6 6 0 0 1 0-8.49"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              <path d="M4.93 19.07a10 10 0 0 1 0-14.14"></path>
+            </svg>
+            <span>Active Trip In Transit</span>
+          </span>
+          <div class="fw-bold fs-6">{{ activeTrip.reference }} — {{ activeTrip.customerName }}</div>
+          <div class="small text-body-secondary">
+            Truck: <strong>{{ activeTrip.truckPlateNumber || 'N/A' }}</strong> · ETA:
+            {{ activeTrip.expectedArrival | date: 'MMM d, h:mm a' }}
+          </div>
+        </div>
+        <a [routerLink]="['/trips', activeTrip.id]" class="btn btn-primary btn-sm text-nowrap">
+          Open Trip
+        </a>
+      </div>
+    </div>
+  }
+
+  <!-- Mobile-Friendly Horizontal Filter Pills -->
+  <div class="filter-pills-scroll d-flex gap-2 pb-2 mb-3">
+    @for (tab of filterTabs; track tab.value) {
+      <button
+        type="button"
+        class="btn btn-sm rounded-pill px-3 text-nowrap"
+        [class.btn-dark]="selectedTab() === tab.value"
+        [class.btn-outline-secondary]="selectedTab() !== tab.value"
+        (click)="selectTab(tab.value)"
+      >
+        {{ tab.label }}
+      </button>
+    }
+  </div>
+
+  <!-- Loading State -->
+  @if (isLoading()) {
+    <div class="text-center py-5">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading trips...</span>
+      </div>
+      <p class="text-muted small mt-2 mb-0">Loading your assigned trips...</p>
+    </div>
+  } @else if (errorMessage()) {
+    <div
+      class="alert alert-danger d-flex justify-content-between align-items-center flex-wrap gap-3"
+      role="alert"
+    >
+      <div>
+        <div class="fw-semibold mb-1">Could not load trips</div>
+        <div class="small">{{ errorMessage() }}</div>
+      </div>
+      <button type="button" class="btn btn-sm btn-danger text-nowrap" (click)="refreshTrips()">
+        Try Again
+      </button>
+    </div>
+  } @else if (trips().length === 0) {
+    <!-- Empty State -->
+    <div class="card border-0 shadow-sm text-center py-5 px-3">
+      <div class="card-body">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="40"
+          height="40"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="text-muted d-block mx-auto mb-2"
+          aria-hidden="true"
+        >
+          <rect x="1" y="3" width="15" height="13"></rect>
+          <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+          <circle cx="5.5" cy="18.5" r="2.5"></circle>
+          <circle cx="18.5" cy="18.5" r="2.5"></circle>
+        </svg>
+        <h2 class="h6 fw-semibold">No trips found</h2>
+        <p class="text-muted small mb-0">
+          You don't have any trips matching the selected filter right now.
+        </p>
+      </div>
+    </div>
+  } @else {
+    <!-- Responsive Mobile-First Trip Cards -->
+    <div class="row g-3">
+      @for (trip of trips(); track trip.id) {
+        <div class="col-12 col-md-6">
+          <div
+            class="card h-100 shadow-sm trip-card"
+            [class.border-primary]="trip.status === 'InTransit'"
+            [class.border-info]="trip.status === 'Dispatched'"
+          >
+            <div class="card-body d-flex flex-column p-3">
+              <!-- Card Top: Reference & Status -->
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold text-primary fs-6">{{ trip.reference }}</span>
+                <span class="badge rounded-pill" [ngClass]="getStatusBadgeClass(trip.status)">
+                  {{ trip.status }}
+                </span>
+              </div>
+
+              <!-- Customer & Phone -->
+              <div class="mb-2">
+                <div class="fw-semibold text-dark">{{ trip.customerName }}</div>
+                @if (trip.customerPhone) {
+                  <a
+                    [href]="'tel:' + trip.customerPhone"
+                    class="small text-decoration-none text-muted d-inline-flex align-items-center gap-1"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"
+                      ></path>
+                    </svg>
+                    <span>{{ trip.customerPhone }}</span>
+                  </a>
+                }
+              </div>
+
+              <!-- Truck & Schedule Info -->
+              <div class="bg-light rounded p-2 mb-3 small">
+                <div class="d-flex justify-content-between mb-1 gap-2">
+                  <span class="text-muted d-inline-flex align-items-center gap-1">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="1" y="3" width="15" height="13"></rect>
+                      <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                      <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                      <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                    </svg>
+                    <span>Truck:</span>
+                  </span>
+                  <span class="fw-semibold">{{ trip.truckPlateNumber || 'Not assigned' }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1 gap-2">
+                  <span class="text-muted d-inline-flex align-items-center gap-1">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    <span>Planned Start:</span>
+                  </span>
+                  <span class="fw-medium">{{ trip.plannedStart | date: 'MMM d, h:mm a' }}</span>
+                </div>
+                <div class="d-flex justify-content-between gap-2">
+                  <span class="text-muted d-inline-flex align-items-center gap-1">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+                      <line x1="4" y1="22" x2="4" y2="15"></line>
+                    </svg>
+                    <span>ETA:</span>
+                  </span>
+                  <span class="fw-medium">{{ trip.expectedArrival | date: 'MMM d, h:mm a' }}</span>
+                </div>
+              </div>
+
+              <!-- Ordered Stops Preview -->
+              <div class="mb-3 flex-grow-1">
+                <div class="small fw-semibold text-muted text-uppercase mb-2">
+                  Route Stops ({{ trip.stops.length }})
+                </div>
+                <ul class="list-unstyled mb-0 small stops-list">
+                  @for (stop of getSortedStops(trip); track stop.id) {
+                    <li class="d-flex align-items-start gap-2 mb-2 pb-2 border-bottom-subtle">
+                      <span
+                        class="badge rounded-circle stop-seq-badge"
+                        [class.bg-success]="stop.arrivedAt !== null || hasPod(stop)"
+                        [class.bg-secondary]="stop.arrivedAt === null && !hasPod(stop)"
+                      >
+                        {{ stop.sequence }}
+                      </span>
+                      <div class="flex-grow-1">
+                        <div class="fw-medium text-dark d-flex align-items-center flex-wrap gap-1">
+                          <span>{{ stop.zoneName }}</span>
+                          <span class="badge bg-light text-secondary border">
+                            {{ stop.zoneType }}
+                          </span>
+                        </div>
+
+                        @if (stop.arrivedAt) {
+                          <div
+                            class="text-success x-small mt-1 d-inline-flex align-items-center gap-1"
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="13"
+                              height="13"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2.5"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              aria-hidden="true"
+                            >
+                              <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                            <span>Arrived {{ stop.arrivedAt | date: 'h:mm a' }}</span>
+                          </div>
+                        }
+
+                        @if (stop.zoneType === 'Delivery' && hasPod(stop)) {
+                          <div class="pod-recorded-row d-flex align-items-center gap-2 mt-2">
+                            @if (getPhotoUrl(stop.podPhotoUrl); as podSrc) {
+                              @if (!isPhotoBroken(stop.id)) {
+                                <img
+                                  [src]="podSrc"
+                                  [alt]="'POD for ' + stop.zoneName"
+                                  class="pod-thumb"
+                                  loading="lazy"
+                                  (error)="markPhotoBroken(stop.id)"
+                                  (click)="openLightbox(stop.podPhotoUrl)"
+                                />
+                              }
+                            }
+                            <div class="x-small">
+                              <div class="d-flex align-items-center flex-wrap gap-1">
+                                <span
+                                  class="text-success fw-semibold d-inline-flex align-items-center gap-1"
+                                >
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    width="13"
+                                    height="13"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                  >
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                  </svg>
+                                  <span>
+                                    POD recorded
+                                    @if (stop.receiverName) {
+                                      ({{ stop.receiverName }})
+                                    }
+                                  </span>
+                                </span>
+                                @if (stop.podVerificationStatus) {
+                                  <span
+                                    class="badge rounded-pill"
+                                    [ngClass]="
+                                      getPodVerificationBadgeClass(stop.podVerificationStatus)
+                                    "
+                                  >
+                                    {{ stop.podVerificationStatus }}
+                                  </span>
+                                }
+                              </div>
+
+                              @if (stop.podVerificationNotes) {
+                                <div class="text-muted x-small mt-1">
+                                  {{ stop.podVerificationNotes }}
+                                </div>
+                              }
+
+                              @if (stop.podPhotoUrl && !isPhotoBroken(stop.id)) {
+                                <div>
+                                  <button
+                                    type="button"
+                                    class="btn btn-link btn-sm p-0 x-small text-decoration-none"
+                                    (click)="openLightbox(stop.podPhotoUrl)"
+                                  >
+                                    View photo
+                                  </button>
+                                </div>
+                              } @else if (stop.podPhotoUrl) {
+                                <div class="text-muted x-small">Photo unavailable</div>
+                              }
+                            </div>
+                          </div>
+                        }
+
+                        @if (stop.zoneType === 'Delivery' && stop.podReuploadRequestedAt) {
+                          <div class="alert alert-warning py-2 px-2 x-small mt-2 mb-0">
+                            <div class="fw-semibold">Re-upload requested by dispatch</div>
+                            @if (stop.podReuploadRequestNote) {
+                              <div class="mt-1">{{ stop.podReuploadRequestNote }}</div>
+                            }
+                            @if (canReuploadPod(trip, stop)) {
+                              <button
+                                type="button"
+                                class="btn btn-sm btn-warning fw-semibold mt-2"
+                                (click)="openPodModal(trip, stop, 'reupload')"
+                              >
+                                Re-upload POD
+                              </button>
+                            }
+                          </div>
+                        }
+
+                        @if (canRecordPod(trip, stop)) {
+                          <div class="mt-2">
+                            <button
+                              type="button"
+                              class="btn btn-sm btn-success d-inline-flex align-items-center gap-1"
+                              (click)="openPodModal(trip, stop, 'record')"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="14"
+                                height="14"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path
+                                  d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                                ></path>
+                                <circle cx="12" cy="13" r="4"></circle>
+                              </svg>
+                              <span>Record POD</span>
+                            </button>
+                          </div>
+                        }
+                      </div>
+                    </li>
+                  }
+                </ul>
+              </div>
+
+              <!-- Cancel Reason if Cancelled -->
+              @if (trip.status === 'Cancelled' && trip.cancelReason) {
+                <div class="alert alert-danger py-1 px-2 small mb-3">
+                  <strong>Reason:</strong> {{ trip.cancelReason }}
+                </div>
+              }
+
+              <!-- Touch-Friendly Action Buttons -->
+              <div class="d-grid gap-2 mt-auto pt-2 border-top">
+                @if (trip.status === 'Dispatched') {
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-lg fs-6 fw-semibold d-inline-flex align-items-center justify-content-center gap-1"
+                    [disabled]="!canStartTrip(trip)"
+                    (click)="onStartTrip(trip)"
+                  >
+                    @if (startingTripId() === trip.id) {
+                      <span
+                        class="spinner-border spinner-border-sm me-1"
+                        role="status"
+                        aria-hidden="true"
+                      ></span>
+                      <span>Starting Trip...</span>
+                    } @else {
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                      </svg>
+                      <span>Start Trip</span>
+                    }
+                  </button>
+
+                  @if (hasActiveInTransitTrip()) {
+                    <div class="text-warning-emphasis x-small text-center">
+                      Finish your current In-Transit trip before starting another one.
+                    </div>
+                  }
+                }
+
+                <a
+                  [routerLink]="['/trips', trip.id]"
+                  class="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-1"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <span>View Trip Details</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- FR-20 Record POD Modal -->
+@if (selectedPodTarget(); as target) {
+  <app-record-pod-modal
+    [trip]="target.trip"
+    [stop]="target.stop"
+    [mode]="target.mode"
+    (recorded)="onPodRecorded($event)"
+    (closed)="closePodModal()"
+  />
+}
+
+<!-- POD Photo Lightbox -->
+@if (lightboxPhotoUrl(); as modalSrc) {
+  <div class="lightbox-backdrop" (click)="closeLightbox()">
+    <div class="lightbox-content" (click)="$event.stopPropagation()">
+      <button type="button" class="lightbox-close" aria-label="Close" (click)="closeLightbox()">
+        &times;
+      </button>
+      <img [src]="modalSrc" alt="Proof of delivery photo" class="lightbox-img" />
+    </div>
+  </div>
+}

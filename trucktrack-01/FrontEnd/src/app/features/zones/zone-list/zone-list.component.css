@@ -1,0 +1,33 @@
+.zone-map-box {
+  height: 280px;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.type-badge {
+  display: inline-block;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background-color: #f3f4f6;
+  color: #374151;
+}
+
+.type-badge[data-type='Delivery'] {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.type-badge[data-type='Warehouse'] {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.type-badge[data-type='Restricted'] {
+  background-color: #fee2e2;
+  color: #991b1b;
+}

@@ -1,0 +1,455 @@
+<div class="bg-white border rounded-4 shadow-sm p-4">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2">
+      <span
+        class="bg-primary-subtle text-primary rounded-3 d-inline-flex align-items-center justify-content-center"
+        style="width: 34px; height: 34px"
+      >
+        <i class="bi bi-shield-check"></i>
+      </span>
+      <div>
+        <h2 class="h6 fw-bold text-dark m-0">Proof of Delivery Verification</h2>
+        <span class="small text-secondary">
+          AI image checks and review status for delivery stops
+        </span>
+      </div>
+    </div>
+    <span class="badge bg-light text-dark border">{{ deliveryStops().length }} delivery stops</span>
+  </div>
+
+  @if (actionSuccess(); as msg) {
+    <div
+      class="alert alert-success alert-dismissible fade show py-2 small d-flex align-items-center gap-2"
+      role="alert"
+    >
+      <i class="bi bi-check-circle-fill"></i>
+      <span>{{ msg }}</span>
+      <button
+        type="button"
+        class="btn-close btn-sm"
+        aria-label="Close"
+        (click)="actionSuccess.set(null)"
+      ></button>
+    </div>
+  }
+
+  @if (actionError(); as err) {
+    <div
+      class="alert alert-danger alert-dismissible fade show py-2 small d-flex align-items-center gap-2"
+      role="alert"
+    >
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span>{{ err }}</span>
+      <button
+        type="button"
+        class="btn-close btn-sm"
+        aria-label="Close"
+        (click)="actionError.set(null)"
+      ></button>
+    </div>
+  }
+
+  @if (canManage() && tripStatus() === 'Delivered' && hasAttentionStops()) {
+    <div
+      class="alert alert-warning py-2 px-3 small d-flex align-items-center gap-2 mb-3"
+      role="alert"
+    >
+      <i class="bi bi-exclamation-circle-fill flex-shrink-0"></i>
+      <span>
+        One or more delivery stops are pending verification, flagged, unavailable, or awaiting
+        re-upload. Review them before closing this trip.
+      </span>
+    </div>
+  }
+
+  @if (deliveryStops().length === 0) {
+    <p class="text-secondary small m-0">No delivery stops configured for this trip.</p>
+  } @else {
+    <div class="d-flex flex-column gap-3">
+      @for (stop of deliveryStops(); track stop.id) {
+        @let photoUrl = getPhotoUrl(stop.podPhotoUrl);
+        @let histories = getSortedHistories(stop);
+        @let notesList = splitNotes(stop.podVerificationNotes);
+
+        <div class="border rounded-3 p-3 bg-light-subtle">
+          <div class="d-flex align-items-start justify-content-between flex-wrap gap-3">
+            <div class="d-flex align-items-start gap-3 flex-grow-1">
+              @if (photoUrl && !isPhotoBroken(photoUrl)) {
+                <img
+                  [src]="photoUrl"
+                  [alt]="'POD for ' + stop.zoneName"
+                  class="pod-panel-thumb rounded border flex-shrink-0"
+                  loading="lazy"
+                  (error)="markPhotoBroken(photoUrl)"
+                  (click)="openLightbox(stop.podPhotoUrl)"
+                />
+              } @else {
+                <div
+                  class="pod-panel-placeholder rounded border d-flex align-items-center justify-content-center text-muted flex-shrink-0"
+                >
+                  <i class="bi bi-image fs-4"></i>
+                </div>
+              }
+
+              <div class="flex-grow-1">
+                <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+                  <span class="fw-bold text-dark">#{{ stop.sequence }} {{ stop.zoneName }}</span>
+                  @if (stop.podVerificationStatus) {
+                    <span
+                      class="badge rounded-pill d-inline-flex align-items-center gap-1"
+                      [ngClass]="getVerificationBadgeClass(stop.podVerificationStatus)"
+                    >
+                      @if (stop.podVerificationStatus === 'Pending') {
+                        <span
+                          class="spinner-border spinner-border-sm"
+                          style="width: 0.65rem; height: 0.65rem"
+                          aria-hidden="true"
+                        ></span>
+                      }
+                      <span>{{ stop.podVerificationStatus }}</span>
+                    </span>
+                  } @else if (stop.podPhotoUrl) {
+                    <span class="badge rounded-pill bg-light text-secondary border">Uploaded</span>
+                  } @else {
+                    <span class="badge rounded-pill bg-light text-secondary border"
+                      >Awaiting POD</span
+                    >
+                  }
+
+                  @if (stop.latestPodAttemptNumber > 0) {
+                    <span class="badge bg-white text-secondary border">
+                      Attempt #{{ stop.latestPodAttemptNumber }}
+                    </span>
+                  }
+                </div>
+
+                @if (stop.podPhotoUrl) {
+                  <div class="small text-secondary d-flex flex-wrap gap-3 mb-2">
+                    <span
+                      >Receiver:
+                      <strong class="text-dark">{{ stop.receiverName || '—' }}</strong></span
+                    >
+                    @if (stop.podVerifiedAt) {
+                      <span
+                        >Verified at:
+                        <strong class="text-dark">{{
+                          stop.podVerifiedAt | date: 'medium'
+                        }}</strong></span
+                      >
+                    }
+                  </div>
+                }
+
+                @if (stop.podReuploadRequestedAt) {
+                  <div class="alert alert-warning py-2 px-3 small mb-2">
+                    <div
+                      class="fw-semibold d-flex align-items-center justify-content-between flex-wrap gap-2"
+                    >
+                      <span><i class="bi bi-arrow-repeat me-1"></i>Re-upload requested</span>
+                      <span class="text-muted fw-normal">{{
+                        stop.podReuploadRequestedAt | date: 'short'
+                      }}</span>
+                    </div>
+                    @if (stop.podReuploadRequestNote) {
+                      <div class="mt-1">{{ stop.podReuploadRequestNote }}</div>
+                    }
+                    @if (!canManage()) {
+                      <a [routerLink]="['/my-trips']" class="btn btn-warning btn-sm mt-2">
+                        Go to My Trips to Re-upload
+                      </a>
+                    }
+                  </div>
+                }
+
+                @if (notesList.length > 0) {
+                  <ul class="small text-secondary ps-3 mb-0">
+                    @for (line of notesList; track $index) {
+                      <li>{{ line }}</li>
+                    }
+                  </ul>
+                } @else if (stop.podVerificationStatus === 'Pending') {
+                  <div class="small text-muted">
+                    AI verification is running in the background...
+                  </div>
+                }
+              </div>
+            </div>
+
+            @if (canManage() && stop.podPhotoUrl) {
+              <div class="d-flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1"
+                  [disabled]="!canReverify(stop)"
+                  (click)="onReverify(stop)"
+                >
+                  @if (reverifyingStopId() === stop.id) {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                  } @else {
+                    <i class="bi bi-arrow-clockwise"></i>
+                  }
+                  <span>Re-verify</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-outline-warning btn-sm d-inline-flex align-items-center gap-1"
+                  [disabled]="!canRequestReupload(stop)"
+                  (click)="openRequestReuploadModal(stop)"
+                >
+                  <i class="bi bi-upload"></i>
+                  <span>Request Re-upload</span>
+                </button>
+              </div>
+            }
+          </div>
+
+          @if (canManage() && histories.length > 0) {
+            <div class="mt-3 pt-2 border-top">
+              <button
+                type="button"
+                class="btn btn-link btn-sm p-0 text-decoration-none d-inline-flex align-items-center gap-1"
+                (click)="toggleHistory(stop.id)"
+              >
+                <i
+                  class="bi"
+                  [class.bi-chevron-down]="!isHistoryExpanded(stop.id)"
+                  [class.bi-chevron-up]="isHistoryExpanded(stop.id)"
+                ></i>
+                <span>
+                  {{ isHistoryExpanded(stop.id) ? 'Hide' : 'Show' }} verification history ({{
+                    histories.length
+                  }})
+                </span>
+              </button>
+
+              @if (isHistoryExpanded(stop.id)) {
+                <div class="d-flex flex-column gap-2 mt-2">
+                  @for (attempt of histories; track attempt.id) {
+                    @let attemptUrl = getPhotoUrl(attempt.photoUrl);
+                    <div class="bg-white border rounded-3 p-3">
+                      <div class="d-flex align-items-start gap-3 flex-wrap">
+                        @if (attemptUrl && !isPhotoBroken(attemptUrl)) {
+                          <img
+                            [src]="attemptUrl"
+                            [alt]="'Attempt ' + attempt.attemptNumber"
+                            class="pod-history-thumb rounded border flex-shrink-0"
+                            loading="lazy"
+                            (error)="markPhotoBroken(attemptUrl)"
+                            (click)="openLightbox(attempt.photoUrl)"
+                          />
+                        }
+
+                        <div class="flex-grow-1">
+                          <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+                            <span class="fw-semibold text-dark"
+                              >Attempt #{{ attempt.attemptNumber }}</span
+                            >
+                            <span
+                              class="badge rounded-pill"
+                              [ngClass]="getVerificationBadgeClass(attempt.verificationStatus)"
+                            >
+                              {{ attempt.verificationStatus }}
+                            </span>
+                            <span
+                              class="badge rounded-pill"
+                              [ngClass]="getConfidenceBadgeClass(attempt.verificationStatus)"
+                              title="How confident the AI model is in this verification assessment"
+                            >
+                              Assessment confidence: {{ formatConfidence(attempt.confidence) }}
+                            </span>
+                          </div>
+
+                          <div class="small text-secondary d-flex flex-wrap gap-3 mb-2">
+                            <span
+                              >Submitted receiver:
+                              <strong class="text-dark">{{
+                                attempt.submittedReceiverName || '—'
+                              }}</strong></span
+                            >
+                            <span>Uploaded: {{ attempt.uploadedAt | date: 'short' }}</span>
+                            @if (attempt.verifiedAt) {
+                              <span>Verified: {{ attempt.verifiedAt | date: 'short' }}</span>
+                            }
+                          </div>
+
+                          <div class="d-flex flex-wrap gap-2 mb-2 small">
+                            <span class="badge" [ngClass]="getBoolBadgeClass(attempt.isClearImage)">
+                              Clear image:
+                              {{
+                                attempt.isClearImage === null
+                                  ? '—'
+                                  : attempt.isClearImage
+                                    ? 'Yes'
+                                    : 'No'
+                              }}
+                            </span>
+                            <span
+                              class="badge"
+                              [ngClass]="getBoolBadgeClass(attempt.isDeliveryRelated)"
+                            >
+                              Delivery related:
+                              {{
+                                attempt.isDeliveryRelated === null
+                                  ? '—'
+                                  : attempt.isDeliveryRelated
+                                    ? 'Yes'
+                                    : 'No'
+                              }}
+                            </span>
+                            <span
+                              class="badge"
+                              [ngClass]="getBoolBadgeClass(attempt.hasPackageOrSlip)"
+                            >
+                              Package/Slip:
+                              {{
+                                attempt.hasPackageOrSlip === null
+                                  ? '—'
+                                  : attempt.hasPackageOrSlip
+                                    ? 'Yes'
+                                    : 'No'
+                              }}
+                            </span>
+                            <span class="badge" [ngClass]="getMatchBadgeClass(attempt.nameMatch)">
+                              Name match: {{ attempt.nameMatch || '—' }}
+                            </span>
+                            <span class="badge" [ngClass]="getMatchBadgeClass(attempt.dateMatch)">
+                              Date match: {{ attempt.dateMatch || '—' }}
+                            </span>
+                          </div>
+
+                          <div class="small text-secondary d-flex flex-wrap gap-3 mb-2">
+                            <span
+                              >Extracted name:
+                              <strong class="text-dark">{{
+                                attempt.extractedReceiverName || '—'
+                              }}</strong></span
+                            >
+                            <span
+                              >Extracted date:
+                              <strong class="text-dark">{{
+                                attempt.extractedDate || '—'
+                              }}</strong></span
+                            >
+                          </div>
+
+                          @if (attempt.verificationReasons.length > 0) {
+                            <ul class="small text-secondary ps-3 mb-0">
+                              @for (reason of attempt.verificationReasons; track $index) {
+                                <li>{{ reason }}</li>
+                              }
+                            </ul>
+                          }
+
+                          @if (attempt.reuploadRequestedAt) {
+                            <div
+                              class="bg-warning-subtle border border-warning-subtle rounded p-2 mt-2 small"
+                            >
+                              <strong
+                                >Re-upload requested ({{
+                                  attempt.reuploadRequestedAt | date: 'short'
+                                }}):</strong
+                              >
+                              {{ attempt.reuploadRequestNote || 'No note provided.' }}
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Request Re-upload Modal -->
+@if (requestReuploadTarget(); as target) {
+  <div class="pod-overlay-backdrop" (click)="closeRequestReuploadModal()">
+    <div
+      class="pod-modal-card bg-white rounded-4 shadow-lg border p-4"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+        <div>
+          <h3 class="h6 fw-bold m-0">Request POD Re-upload</h3>
+          <p class="small text-secondary mb-0">
+            Stop #{{ target.sequence }} — {{ target.zoneName }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="btn-close"
+          aria-label="Close"
+          [disabled]="isSubmittingReupload()"
+          (click)="closeRequestReuploadModal()"
+        ></button>
+      </div>
+
+      <label for="podReuploadNote" class="form-label small fw-semibold">
+        Note for driver <span class="text-muted fw-normal">(optional, max 500 characters)</span>
+      </label>
+      <textarea
+        id="podReuploadNote"
+        rows="4"
+        class="form-control form-control-sm"
+        [class.is-invalid]="isNoteTooLong()"
+        [ngModel]="reuploadNote()"
+        (ngModelChange)="reuploadNote.set($event)"
+        placeholder="Explain why a new proof of delivery photo is needed..."
+      ></textarea>
+      <div class="d-flex justify-content-between mt-1 small">
+        <span class="text-danger">{{
+          isNoteTooLong() ? 'Re-upload note cannot exceed 500 characters.' : ''
+        }}</span>
+        <span [class.text-danger]="isNoteTooLong()" [class.text-muted]="!isNoteTooLong()">
+          {{ noteLength() }} / 500
+        </span>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2 mt-4">
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm"
+          [disabled]="isSubmittingReupload()"
+          (click)="closeRequestReuploadModal()"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn btn-warning btn-sm fw-semibold d-inline-flex align-items-center gap-1"
+          [disabled]="isNoteTooLong() || isSubmittingReupload()"
+          (click)="submitRequestReupload()"
+        >
+          @if (isSubmittingReupload()) {
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            <span>Sending...</span>
+          } @else {
+            <span>Send Request</span>
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Photo Lightbox -->
+@if (lightboxPhotoUrl(); as modalSrc) {
+  <div class="pod-overlay-backdrop" (click)="closeLightbox()">
+    <div class="position-relative" (click)="$event.stopPropagation()">
+      <button type="button" class="pod-lightbox-close" aria-label="Close" (click)="closeLightbox()">
+        &times;
+      </button>
+      <img
+        [src]="modalSrc"
+        alt="Proof of delivery preview"
+        class="pod-lightbox-img rounded shadow-lg"
+      />
+    </div>
+  </div>
+}

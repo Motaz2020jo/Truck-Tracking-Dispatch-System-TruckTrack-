@@ -1,0 +1,321 @@
+<section class="d-flex flex-column gap-4">
+  <header class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+    <div>
+      <h1 class="page-title m-0">Trucks Management</h1>
+      <p class="page-subtitle mt-1 mb-0">Manage fleet trucks, models, capacities, statuses, and photos</p>
+    </div>
+
+    <button type="button" class="btn btn-primary btn-add-main" (click)="openCreateForm()">
+      Add Truck
+    </button>
+  </header>
+
+  <!-- Global service error banner -->
+  @if (trucksService.error(); as errorMsg) {
+    <div class="alert-error d-flex align-items-center justify-content-between gap-3" role="alert">
+      <span>{{ errorMsg }}</span>
+      <button
+        type="button"
+        class="btn btn-link btn-dismiss text-decoration-none p-1"
+        (click)="trucksService.clearError()"
+      >
+        Dismiss
+      </button>
+    </div>
+  }
+
+  <!-- Search and status filter controls -->
+  <div class="surface-card filter-card shadow-sm">
+    <div class="row g-3 align-items-end">
+      <div class="col-12 col-md-6 col-lg-5">
+        <label for="truckSearch" class="form-label field-label mb-1">Search</label>
+        <input
+          id="truckSearch"
+          type="text"
+          class="form-control custom-input"
+          placeholder="Search by plate number or model..."
+          [value]="draftSearch()"
+          (input)="draftSearch.set($any($event.target).value)"
+          (keyup.enter)="applyFilters()"
+        />
+      </div>
+
+      <div class="col-12 col-md-6 col-lg-3">
+        <label for="truckStatus" class="form-label field-label mb-1">Status</label>
+        <select
+          id="truckStatus"
+          class="form-select custom-input"
+          [value]="draftStatus()"
+          (change)="draftStatus.set($any($event.target).value)"
+        >
+          <option value="">All Statuses</option>
+          @for (status of statuses; track status) {
+            <option [value]="status">{{ status }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-12 col-lg-4 d-flex align-items-center justify-content-lg-end gap-2 flex-wrap">
+        <button type="button" class="btn btn-outline-secondary btn-filter-action" (click)="clearFilters()">
+          Clear Filters
+        </button>
+        <button type="button" class="btn btn-outline-primary btn-filter-action" (click)="applyFilters()">
+          Apply
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create / Edit truck form card -->
+  @if (isFormOpen()) {
+    <div class="surface-card p-4 shadow-sm">
+      <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="form-title m-0">{{ editingTruck() ? 'Edit Truck' : 'Add Truck' }}</h2>
+        <button type="button" class="btn btn-link btn-dismiss text-decoration-none p-1" (click)="closeForm()">
+          Close
+        </button>
+      </div>
+
+      <form [formGroup]="truckForm" (ngSubmit)="submitForm()" class="d-flex flex-column gap-3">
+        <div class="row g-3">
+          <div class="col-12 col-md-6 col-lg-4">
+            <label for="plateNumber" class="form-label field-label mb-1">Plate Number *</label>
+            <input
+              id="plateNumber"
+              type="text"
+              maxlength="30"
+              class="form-control custom-input"
+              formControlName="plateNumber"
+            />
+            @if (truckForm.controls.plateNumber.value.length >= 30) {
+              <small class="field-error d-block mt-1">Maximum length reached (30/30 characters).</small>
+            }
+            @if (truckForm.controls.plateNumber.touched && truckForm.controls.plateNumber.invalid) {
+              @if (truckForm.controls.plateNumber.hasError('maxlength')) {
+                <small class="field-error d-block mt-1">Plate number must not exceed 30 characters.</small>
+              } @else {
+                <small class="field-error d-block mt-1">Plate number is required.</small>
+              }
+            }
+          </div>
+
+          <div class="col-12 col-md-6 col-lg-4">
+            <label for="model" class="form-label field-label mb-1">Model *</label>
+            <input
+              id="model"
+              type="text"
+              maxlength="100"
+              class="form-control custom-input"
+              formControlName="model"
+            />
+            @if (truckForm.controls.model.value.length >= 100) {
+              <small class="field-error d-block mt-1">Maximum length reached (100/100 characters).</small>
+            }
+            @if (truckForm.controls.model.touched && truckForm.controls.model.invalid) {
+              @if (truckForm.controls.model.hasError('maxlength')) {
+                <small class="field-error d-block mt-1">Truck model must not exceed 100 characters.</small>
+              } @else {
+                <small class="field-error d-block mt-1">Model is required.</small>
+              }
+            }
+          </div>
+
+          <div class="col-12 col-md-6 col-lg-4">
+            <label for="capacityTons" class="form-label field-label mb-1">Capacity (Tonnes) *</label>
+            <input
+              id="capacityTons"
+              type="number"
+              step="0.1"
+              min="0.1"
+              max="200"
+              class="form-control custom-input"
+              formControlName="capacityTons"
+            />
+            @if (truckForm.controls.capacityTons.touched && truckForm.controls.capacityTons.invalid) {
+              @if (truckForm.controls.capacityTons.hasError('max')) {
+                <small class="field-error d-block mt-1">Capacity must not exceed 200 tons.</small>
+              } @else {
+                <small class="field-error d-block mt-1">Capacity must be greater than 0 tons.</small>
+              }
+            }
+          </div>
+
+          <div class="col-12 col-md-6 col-lg-6">
+            <label for="status" class="form-label field-label mb-1">Status *</label>
+            <select id="status" class="form-select custom-input" formControlName="status">
+              @for (status of statuses; track status) {
+                <option [value]="status">{{ status }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="col-12 col-lg-6">
+            <label for="photo" class="form-label field-label mb-1">Photo</label>
+            <input
+              id="photo"
+              type="file"
+              accept="image/*"
+              class="form-control custom-input"
+              (change)="onFileSelected($event)"
+            />
+          </div>
+        </div>
+
+        @if (imagePreview(); as previewUrl) {
+          <div>
+            <img [src]="previewUrl" alt="Truck preview" class="preview-image" />
+          </div>
+        }
+
+        <div class="d-flex align-items-center justify-content-end gap-2 flex-wrap pt-1">
+          <button type="button" class="btn btn-outline-secondary btn-filter-action" (click)="closeForm()">
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="btn btn-primary btn-filter-action"
+            [disabled]="trucksService.isSubmitting()"
+          >
+            {{
+              trucksService.isSubmitting()
+                ? 'Saving...'
+                : (editingTruck() ? 'Save Changes' : 'Create Truck')
+            }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- Trucks table, loading/empty states, and pagination -->
+  <div class="surface-card overflow-hidden shadow-sm">
+    @if (trucksService.isLoading()) {
+      <div class="state-box">Loading trucks...</div>
+    } @else if (trucksService.trucks().length === 0) {
+      <div class="state-box">No trucks found.</div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table data-table mb-0 w-100">
+          <thead>
+            <tr>
+              <th>Photo</th>
+              <th>
+                <app-sort-header
+                  label="Plate Number"
+                  field="plateNumber"
+                  [activeSortBy]="sortBy()"
+                  [activeSortDescending]="sortDescending()"
+                  (sortToggle)="onSortToggle($event)"
+                />
+              </th>
+              <th>
+                <app-sort-header
+                  label="Model"
+                  field="model"
+                  [activeSortBy]="sortBy()"
+                  [activeSortDescending]="sortDescending()"
+                  (sortToggle)="onSortToggle($event)"
+                />
+              </th>
+              <th>
+                <app-sort-header
+                  label="Capacity (t)"
+                  field="capacityTons"
+                  [activeSortBy]="sortBy()"
+                  [activeSortDescending]="sortDescending()"
+                  (sortToggle)="onSortToggle($event)"
+                />
+              </th>
+              <th>
+                <app-sort-header
+                  label="Status"
+                  field="status"
+                  [activeSortBy]="sortBy()"
+                  [activeSortDescending]="sortDescending()"
+                  (sortToggle)="onSortToggle($event)"
+                />
+              </th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (truck of trucksService.trucks(); track truck.id) {
+              <tr>
+                <td>
+                  @if (getPhotoUrl(truck.photoUrl); as fullPhotoUrl) {
+                    <img
+                      [src]="fullPhotoUrl"
+                      [alt]="truck.plateNumber"
+                      class="thumb thumb-clickable"
+                      (click)="openLightbox(truck.photoUrl)"
+                    />
+                  } @else {
+                    <span class="small text-secondary">No photo</span>
+                  }
+                </td>
+                <td class="strong-cell">{{ truck.plateNumber }}</td>
+                <td>{{ truck.model }}</td>
+                <td>{{ truck.capacityTons }} t</td>
+                <td>
+                  <span class="status-badge" [attr.data-status]="truck.status">
+                    {{ truck.status }}
+                  </span>
+                </td>
+                <td>
+                  <div class="d-flex align-items-center justify-content-end gap-2">
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary btn-row-action"
+                      [disabled]="trucksService.isSubmitting()"
+                      (click)="openEditForm(truck)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-row-danger"
+                      [disabled]="trucksService.isSubmitting()"
+                      (click)="deleteTruck(truck)"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination-bar
+        [pageNumber]="trucksService.pageNumber()"
+        [pageSize]="selectedPageSize()"
+        [totalCount]="trucksService.totalCount()"
+        [totalPages]="trucksService.totalPages()"
+        [hasPreviousPage]="trucksService.hasPreviousPage()"
+        [hasNextPage]="trucksService.hasNextPage()"
+        [isLoading]="trucksService.isLoading()"
+        [pageSizes]="pageSizes"
+        itemLabel="trucks"
+        (pageChange)="goToPage($event)"
+        (pageSizeChange)="onPageSizeChange($event)"
+      />
+    }
+  </div>
+
+  <!-- Full-size photo lightbox modal -->
+  @if (lightboxPhotoUrl(); as modalSrc) {
+    <div class="lightbox-backdrop" (click)="closeLightbox()">
+      <div class="lightbox-content" (click)="$event.stopPropagation()">
+        <button
+          type="button"
+          class="btn btn-light lightbox-close p-0 d-inline-flex align-items-center justify-content-center"
+          (click)="closeLightbox()"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+        <img [src]="modalSrc" alt="Truck full photo" class="lightbox-img" />
+      </div>
+    </div>
+  }
+</section>

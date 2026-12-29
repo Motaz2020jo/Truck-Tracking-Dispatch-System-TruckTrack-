@@ -1,0 +1,89 @@
+<!-- <div class="map-container">
+    <div id="live-map"></div>
+</div> -->
+
+
+
+
+<div class="map-container">
+
+    <!-- Map -->
+    <div id="live-map"></div>
+
+    <!-- Alerts Side Panel -->
+    <aside class="alerts-panel">
+
+        <div class="alerts-panel__header">
+            <div>
+                <h3>Active Alerts</h3>
+                <p>Monitor trucks that need attention</p>
+            </div>
+
+            <span class="alerts-count">
+                {{ openAlerts().length }}
+            </span>
+        </div>
+
+        @if (openAlerts().length > 0) {
+            <div class="alerts-list">
+
+                @for (alert of openAlerts(); track alert.alertId) {
+                    <div
+                        class="alert-item"
+                        [class.alert-item--speeding]="alert.type === 'Speeding'"
+                        [class.alert-item--restricted]="alert.type === 'RestrictedZone'">
+
+                        <div class="alert-item__icon">
+                            @if (alert.type === 'Speeding') {
+                                <i class="fa-solid fa-gauge"></i>
+                            } @else {
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                            }
+                        </div>
+
+                        <div class="alert-item__content">
+
+                            <div class="alert-item__top">
+                                <strong>
+                                    {{ alert.type === 'RestrictedZone' ? 'Restricted Zone' : 'Speeding' }}
+                                </strong>
+
+                                <span class="alert-status">OPEN</span>
+                            </div>
+
+                            <p>{{ alert.message }}</p>
+
+                            <div class="alert-item__details">
+                                <span>
+                                    <i class="bi bi-truck"></i>
+                                    {{ alert.truckPlateNumber }}
+                                </span>
+
+                                <span>
+                                    <i class="bi bi-person"></i>
+                                    {{ alert.driverName }}
+                                </span>
+                            </div>
+
+                            <small class="alert-time">
+                                <i class="bi bi-clock"></i>
+                                {{ alert.createdAt | date:'short' }}
+                            </small>
+
+                        </div>
+                    </div>
+                }
+
+            </div>
+        } @else {
+            <div class="no-alerts">
+                <i class="bi bi-check-circle"></i>
+                <p>No active alerts</p>
+                <small>All trucks are operating normally.</small>
+            </div>
+        }
+
+    </aside>
+
+</div>
+

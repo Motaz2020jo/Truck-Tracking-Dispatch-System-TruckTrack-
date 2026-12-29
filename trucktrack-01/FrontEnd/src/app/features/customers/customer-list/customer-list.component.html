@@ -1,0 +1,319 @@
+<section class="customers-page d-flex flex-column gap-4">
+  <!-- Page Header -->
+  <header class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+    <div>
+      <h1 class="page-title m-0">Customers Management</h1>
+      <p class="page-subtitle mt-1 mb-0">
+        Manage customers, contact details, active status, and delivery zones
+      </p>
+    </div>
+
+    <button type="button" class="btn btn-primary btn-add-main" (click)="openCreateForm()">
+      Add Customer
+    </button>
+  </header>
+
+  <!-- Global service error banner (including 409 conflict + quick deactivate) -->
+  @if (customersService.error(); as errorMsg) {
+    <div class="alert-error d-flex align-items-center justify-content-between gap-3" role="alert">
+      <div class="d-flex align-items-center gap-3 flex-wrap">
+        <span>{{ errorMsg }}</span>
+        @if (customersService.conflictError() && conflictCustomer(); as targetCustomer) {
+          @if (targetCustomer.isActive) {
+            <button
+              type="button"
+              class="btn btn-outline-primary btn-filter-action"
+              [disabled]="customersService.isSubmitting()"
+              (click)="deactivateFromConflict()"
+            >
+              Deactivate {{ targetCustomer.name }}
+            </button>
+          }
+        }
+      </div>
+
+      <button type="button" class="btn btn-link btn-dismiss text-decoration-none p-1" (click)="dismissError()">
+        Dismiss
+      </button>
+    </div>
+  }
+
+  <!-- Search and status filter controls -->
+  <div class="surface-card filter-card d-flex align-items-end justify-content-between gap-4 flex-wrap">
+    <div class="row g-3 align-items-end flex-grow-1">
+      <div class="col-12 col-md-7 col-lg-8">
+        <label for="customerSearch" class="form-label field-label mb-1">Search</label>
+        <input
+          id="customerSearch"
+          type="text"
+          class="form-control custom-input"
+          placeholder="Search by name, phone, or email..."
+          [value]="draftSearch()"
+          (input)="draftSearch.set($any($event.target).value)"
+          (keyup.enter)="applyFilters()"
+        />
+      </div>
+
+      <div class="col-12 col-md-5 col-lg-4">
+        <label for="customerStatus" class="form-label field-label mb-1">Status</label>
+        <select
+          id="customerStatus"
+          class="form-select custom-input"
+          [value]="draftActiveFilter()"
+          (change)="draftActiveFilter.set($any($event.target).value)"
+        >
+          <option value="">All Statuses</option>
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <button type="button" class="btn btn-outline-secondary btn-filter-action" (click)="clearFilters()">
+        Clear Filters
+      </button>
+      <button type="button" class="btn btn-outline-primary btn-filter-action" (click)="applyFilters()">
+        Apply
+      </button>
+    </div>
+  </div>
+
+  <!-- Create / Edit customer form card -->
+  @if (isFormOpen()) {
+    <div class="surface-card p-4">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h2 class="form-title m-0">
+          {{ editingCustomer() ? 'Edit Customer' : 'Add Customer' }}
+        </h2>
+        <button type="button" class="btn btn-link btn-dismiss text-decoration-none p-1" (click)="closeForm()">
+          Close
+        </button>
+      </div>
+
+      <form [formGroup]="customerForm" (ngSubmit)="submitForm()">
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-6 col-lg-4">
+            <label for="customerName" class="form-label field-label mb-1">Name *</label>
+            <input
+              id="customerName"
+              type="text"
+              maxlength="150"
+              class="form-control custom-input"
+              formControlName="name"
+            />
+            @if (customerForm.controls.name.value.length >= 150) {
+              <small class="field-error d-block mt-1">Maximum length reached (150/150 characters).</small>
+            }
+            @if (customerForm.controls.name.touched && customerForm.controls.name.invalid) {
+              @if (customerForm.controls.name.hasError('maxlength')) {
+                <small class="field-error d-block mt-1">Name must not exceed 150 characters.</small>
+              } @else {
+                <small class="field-error d-block mt-1">Name is required.</small>
+              }
+            }
+          </div>
+
+          <div class="col-12 col-md-6 col-lg-4">
+            <label for="customerPhone" class="form-label field-label mb-1">Phone *</label>
+            <input
+              id="customerPhone"
+              type="text"
+              maxlength="30"
+              class="form-control custom-input"
+              formControlName="phone"
+            />
+            @if (customerForm.controls.phone.value.length >= 30) {
+              <small class="field-error d-block mt-1">Maximum length reached (30/30 characters).</small>
+            }
+            @if (customerForm.controls.phone.touched && customerForm.controls.phone.invalid) {
+              @if (customerForm.controls.phone.hasError('maxlength')) {
+                <small class="field-error d-block mt-1">Phone must not exceed 30 characters.</small>
+              } @else {
+                <small class="field-error d-block mt-1">Phone is required.</small>
+              }
+            }
+          </div>
+
+          <div class="col-12 col-md-6 col-lg-4">
+            <label for="customerEmail" class="form-label field-label mb-1">Email *</label>
+            <input
+              id="customerEmail"
+              type="email"
+              maxlength="150"
+              class="form-control custom-input"
+              formControlName="email"
+            />
+            @if (customerForm.controls.email.touched && customerForm.controls.email.invalid) {
+              @if (customerForm.controls.email.hasError('required')) {
+                <small class="field-error d-block mt-1">Email is required.</small>
+              } @else if (customerForm.controls.email.hasError('email')) {
+                <small class="field-error d-block mt-1">Please enter a valid email address.</small>
+              } @else {
+                <small class="field-error d-block mt-1">Email must not exceed 150 characters.</small>
+              }
+            }
+          </div>
+
+          <div class="col-12">
+            <div class="form-check mt-1">
+              <input
+                id="customerIsActive"
+                type="checkbox"
+                class="form-check-input"
+                formControlName="isActive"
+              />
+              <label class="form-check-label field-label" for="customerIsActive">
+                Active Customer
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-end gap-2 flex-wrap">
+          <button type="button" class="btn btn-outline-secondary btn-filter-action" (click)="closeForm()">
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="btn btn-primary btn-add-main"
+            [disabled]="customersService.isSubmitting()"
+          >
+            {{
+              customersService.isSubmitting()
+                ? 'Saving...'
+                : editingCustomer()
+                  ? 'Save Changes'
+                  : 'Create Customer'
+            }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- Customers table, loading/empty states, and pagination -->
+  <div class="surface-card p-0 overflow-hidden">
+    @if (customersService.isLoading()) {
+      <div class="state-box">Loading customers...</div>
+    } @else if (customersService.customers().length === 0) {
+      <div class="state-box">No customers found.</div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table data-table mb-0">
+          <thead>
+            <tr>
+              <th>
+                <app-sort-header
+                  label="Name"
+                  field="name"
+                  [activeSortBy]="sortBy()"
+                  [activeSortDescending]="sortDescending()"
+                  (sortToggle)="onSortToggle($event)"
+                />
+              </th>
+              <th>
+                <app-sort-header
+                  label="Phone"
+                  field="phone"
+                  [activeSortBy]="sortBy()"
+                  [activeSortDescending]="sortDescending()"
+                  (sortToggle)="onSortToggle($event)"
+                />
+              </th>
+              <th>
+                <app-sort-header
+                  label="Email"
+                  field="email"
+                  [activeSortBy]="sortBy()"
+                  [activeSortDescending]="sortDescending()"
+                  (sortToggle)="onSortToggle($event)"
+                />
+              </th>
+              <th>
+                <app-sort-header
+                  label="Status"
+                  field="isActive"
+                  [activeSortBy]="sortBy()"
+                  [activeSortDescending]="sortDescending()"
+                  (sortToggle)="onSortToggle($event)"
+                />
+              </th>
+              <th class="text-center">Details</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (customer of customersService.customers(); track customer.id) {
+              <tr>
+                <td class="strong-cell">{{ customer.name }}</td>
+                <td>{{ customer.phone }}</td>
+                <td>{{ customer.email }}</td>
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.status-badge--active]="customer.isActive"
+                    [class.status-badge--inactive]="!customer.isActive"
+                  >
+                    {{ customer.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="text-center">
+                  <a
+                    [routerLink]="['/customers', customer.id]"
+                    class="btn btn-outline-primary btn-row-action"
+                  >
+                    View
+                  </a>
+                </td>
+                <td>
+                  <div class="d-flex align-items-center justify-content-end gap-2 flex-nowrap">
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary btn-row-action"
+                      [disabled]="customersService.isSubmitting()"
+                      (click)="openEditForm(customer)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary btn-row-action status-toggle-btn"
+                      [disabled]="customersService.isSubmitting()"
+                      (click)="toggleActive(customer)"
+                    >
+                      {{ customer.isActive ? 'Deactivate' : 'Activate' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-row-danger"
+                      [disabled]="customersService.isSubmitting()"
+                      (click)="deleteCustomer(customer)"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination-bar
+        [pageNumber]="customersService.pageNumber()"
+        [pageSize]="customersService.pageSize()"
+        [totalCount]="customersService.totalCount()"
+        [totalPages]="customersService.totalPages()"
+        [hasPreviousPage]="customersService.hasPreviousPage()"
+        [hasNextPage]="customersService.hasNextPage()"
+        [isLoading]="customersService.isLoading()"
+        [pageSizes]="[10, 20, 50]"
+        itemLabel="customers"
+        (pageChange)="goToPage($event)"
+        (pageSizeChange)="onPageSizeChange($event)"
+      />
+    }
+  </div>
+</section>

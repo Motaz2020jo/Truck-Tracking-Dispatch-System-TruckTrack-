@@ -1,0 +1,86 @@
+<nav
+  id="sidebar"
+  class="sidebar js-sidebar offcanvas-lg offcanvas-start"
+  [class.collapsed]="isCollapsed"
+  tabindex="-1"
+  aria-label="Sidebar"
+>
+  <div class="sidebar-content js-simplebar">
+    <a class="sidebar-brand" routerLink="/dashboard">
+      <span class="align-middle">TruckTrack</span>
+    </a>
+
+    <ul class="sidebar-nav">
+      <li class="sidebar-header">Operations</li>
+
+      <li class="sidebar-item" routerLinkActive="active">
+        <a class="sidebar-link" routerLink="/dashboard">
+          <i class="align-middle" data-lucide="sliders-vertical"></i>
+          <span class="align-middle">Dashboard</span>
+        </a>
+      </li>
+
+      @if (hasRole(['Admin', 'Dispatcher'])) {
+        <li class="sidebar-item" routerLinkActive="active">
+          <a class="sidebar-link" routerLink="/live-map">
+            <i class="align-middle" data-lucide="map"></i>
+            <span class="align-middle">Live Map</span>
+          </a>
+        </li>
+        <li class="sidebar-item" routerLinkActive="active">
+          <a class="sidebar-link" routerLink="/trips">
+            <i class="align-middle" data-lucide="truck"></i>
+            <span class="align-middle">Trips</span>
+          </a>
+        </li>
+        <li class="sidebar-item" routerLinkActive="active">
+          <a class="sidebar-link" routerLink="/alerts">
+            <i class="align-middle" data-lucide="bell"></i>
+            <span class="align-middle">Alerts</span>
+          </a>
+        </li>
+      }
+
+      @if (hasRole(['Driver'])) {
+        <li class="sidebar-item" routerLinkActive="active">
+          <a class="sidebar-link" routerLink="/my-trips">
+            <i class="align-middle" data-lucide="route"></i>
+            <span class="align-middle">My Trips</span>
+          </a>
+        </li>
+      }
+
+      @if (hasRole(['Admin', 'Dispatcher'])) {
+        <li class="sidebar-header">Fleet &amp; Partners</li>
+        <li class="sidebar-item" routerLinkActive="active">
+          <a class="sidebar-link" routerLink="/trucks">
+            <i class="align-middle" data-lucide="container"></i>
+            <span class="align-middle">Trucks</span>
+          </a>
+        </li>
+        <li class="sidebar-item" routerLinkActive="active">
+          <a class="sidebar-link" routerLink="/customers">
+            <i class="align-middle" data-lucide="building-2"></i>
+            <span class="align-middle">Customers</span>
+          </a>
+        </li>
+        <li class="sidebar-item" routerLinkActive="active">
+          <a class="sidebar-link" routerLink="/zones">
+            <i class="align-middle" data-lucide="map-pin"></i>
+            <span class="align-middle">Zones</span>
+          </a>
+        </li>
+      }
+
+      @if (hasRole(['Admin'])) {
+        <li class="sidebar-header">Administration</li>
+        <li class="sidebar-item" routerLinkActive="active">
+          <a class="sidebar-link" routerLink="/users">
+            <i class="align-middle" data-lucide="users"></i>
+            <span class="align-middle">Users</span>
+          </a>
+        </li>
+      }
+    </ul>
+  </div>
+</nav>

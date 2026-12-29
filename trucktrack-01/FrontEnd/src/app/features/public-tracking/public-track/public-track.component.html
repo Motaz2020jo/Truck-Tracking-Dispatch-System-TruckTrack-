@@ -1,0 +1,295 @@
+<div class="container py-4 tracking-page">
+  @if (isLoading()) {
+    <div class="card border-0 shadow-sm rounded-4 p-5 text-center">
+      <div class="spinner-border text-primary mx-auto mb-3" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+      <h2 class="h5 fw-semibold mb-1">Loading Shipment Tracking</h2>
+      <p class="text-muted small mb-0">Fetching the latest trip status and stops...</p>
+    </div>
+  } @else if (errorState() === 'expired') {
+    <div class="card border-0 shadow-sm rounded-4 p-5 text-center state-card mx-auto">
+      <div class="state-icon bg-warning-subtle text-warning-emphasis mx-auto mb-3">
+        <i class="bi bi-clock-history fs-2"></i>
+      </div>
+      <h1 class="h4 fw-bold mb-2">Tracking Link Expired</h1>
+      <p class="text-muted mb-0">{{ errorMessage() }}</p>
+    </div>
+  } @else if (errorState() === 'not-found') {
+    <div class="card border-0 shadow-sm rounded-4 p-5 text-center state-card mx-auto">
+      <div class="state-icon bg-danger-subtle text-danger-emphasis mx-auto mb-3">
+        <i class="bi bi-link-45deg fs-2"></i>
+      </div>
+      <h1 class="h4 fw-bold mb-2">Tracking Link Not Found</h1>
+      <p class="text-muted mb-0">{{ errorMessage() }}</p>
+    </div>
+  } @else if (errorState() === 'error') {
+    <div class="card border-0 shadow-sm rounded-4 p-5 text-center state-card mx-auto">
+      <div class="state-icon bg-secondary-subtle text-secondary-emphasis mx-auto mb-3">
+        <i class="bi bi-wifi-off fs-2"></i>
+      </div>
+      <h1 class="h4 fw-bold mb-2">Connection Issue</h1>
+      <p class="text-muted mb-3">{{ errorMessage() }}</p>
+      <button type="button" class="btn btn-primary px-4" (click)="retry()">
+        <i class="bi bi-arrow-clockwise me-1"></i> Try Again
+      </button>
+    </div>
+  } @else if (trackingData(); as trip) {
+    <!-- Header Card -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <div class="text-muted small text-uppercase fw-semibold mb-1">
+            Public Shipment Tracking
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <h1 class="h3 fw-bold mb-0">{{ trip.reference }}</h1>
+            <span
+              class="badge rounded-pill px-3 py-2 fw-semibold"
+              [ngClass]="getStatusBadgeClass(trip.status)"
+            >
+              {{ getStatusLabel(trip.status) }}
+            </span>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          @if (isLivePolling()) {
+            <span
+              class="badge bg-light text-dark border d-inline-flex align-items-center gap-2 py-2 px-3"
+            >
+              <span class="live-dot"></span>
+              <span>Auto-updates every 15s</span>
+            </span>
+          }
+
+          <button
+            type="button"
+            class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1"
+            [disabled]="isRefreshing()"
+            (click)="manualRefresh()"
+          >
+            @if (isRefreshing()) {
+              <span
+                class="spinner-border spinner-border-sm"
+                role="status"
+                aria-hidden="true"
+              ></span>
+              <span>Refreshing</span>
+            } @else {
+              <i class="bi bi-arrow-clockwise"></i>
+              <span>Refresh</span>
+            }
+          </button>
+        </div>
+      </div>
+
+      @if (lastRefreshedAt(); as refreshed) {
+        <div class="small text-muted mt-2">Last checked: {{ refreshed | date: 'mediumTime' }}</div>
+      }
+    </div>
+
+    <!-- Contextual Status Banners -->
+    @if (pollWarning(); as warning) {
+      <div class="alert alert-warning d-flex align-items-center gap-2 rounded-3 mb-3" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>{{ warning }}</span>
+      </div>
+    }
+
+    @if (trip.status === 'Cancelled') {
+      <div class="alert alert-danger d-flex align-items-center gap-2 rounded-3 mb-3" role="alert">
+        <i class="bi bi-x-circle-fill"></i>
+        <span>This trip has been cancelled. Live tracking updates have stopped.</span>
+      </div>
+    } @else if (trip.status === 'Completed') {
+      <div class="alert alert-success d-flex align-items-center gap-2 rounded-3 mb-3" role="alert">
+        <i class="bi bi-check-circle-fill"></i>
+        <span>
+          This trip has been completed. This tracking link stays available for 24 hours after
+          completion.
+        </span>
+      </div>
+    } @else if (trip.status === 'Delivered') {
+      <div class="alert alert-success d-flex align-items-center gap-2 rounded-3 mb-3" role="alert">
+        <i class="bi bi-box-seam-fill"></i>
+        <span>All deliveries have been completed. Awaiting final trip closure.</span>
+      </div>
+    } @else if (trip.status === 'Planned' || trip.status === 'Dispatched') {
+      <div class="alert alert-info d-flex align-items-center gap-2 rounded-3 mb-3" role="alert">
+        <i class="bi bi-info-circle-fill"></i>
+        <span>
+          This trip has not started transit yet. Live truck location will appear once departure
+          begins.
+        </span>
+      </div>
+    }
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+          <div class="d-flex align-items-center gap-2 text-muted small mb-1">
+            <i class="bi bi-calendar-event text-primary"></i>
+            <span>Expected Arrival</span>
+          </div>
+          <div class="fw-bold fs-6 text-dark">
+            {{ trip.expectedArrival | date: 'medium' }}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+          <div class="d-flex align-items-center gap-2 text-muted small mb-1">
+            <i class="bi bi-geo-alt text-success"></i>
+            <span>Last Position Update</span>
+          </div>
+          @if (trip.lastPosition; as pos) {
+            <div class="fw-bold fs-6 text-dark">
+              {{ pos.recordedAt | date: 'medium' }}
+            </div>
+          } @else {
+            <div class="fw-medium text-muted">Waiting for first GPS ping</div>
+          }
+        </div>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+          <div class="d-flex justify-content-between align-items-center text-muted small mb-1">
+            <span><i class="bi bi-flag text-warning-emphasis me-1"></i>Stops Reached</span>
+            <span class="fw-semibold text-dark"
+              >{{ arrivedCount() }} / {{ sortedStops().length }}</span
+            >
+          </div>
+          <div class="progress rounded-pill mt-2" style="height: 8px">
+            <div
+              class="progress-bar bg-success"
+              role="progressbar"
+              [style.width.%]="progressPercent()"
+              [attr.aria-valuenow]="progressPercent()"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            ></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Map & Ordered Stops -->
+    <div class="row g-3">
+      <div class="col-12 col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
+          <div
+            class="card-header bg-white border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2"
+          >
+            <div>
+              <h2 class="h6 fw-bold mb-0">Live Route Map</h2>
+              <small class="text-muted">Planned stops and latest truck position</small>
+            </div>
+            <div class="d-flex gap-2">
+              <button
+                type="button"
+                class="btn btn-outline-secondary btn-sm"
+                [disabled]="!hasAnyMapPoint()"
+                (click)="fitRouteView()"
+              >
+                <i class="bi bi-arrows-fullscreen me-1"></i> Fit Route
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-primary btn-sm"
+                [disabled]="!hasValidTruckPosition()"
+                (click)="focusTruck()"
+              >
+                <i class="bi bi-crosshair me-1"></i> Truck
+              </button>
+            </div>
+          </div>
+
+          <div class="position-relative">
+            <div #trackingMap class="tracking-map"></div>
+            @if (!hasAnyMapPoint()) {
+              <div class="map-empty-overlay">
+                <span class="badge bg-dark bg-opacity-75 px-3 py-2 fw-normal">
+                  No GPS coordinates available yet.
+                </span>
+              </div>
+            }
+          </div>
+
+          <div class="card-footer bg-white border-top small text-muted d-flex flex-wrap gap-3">
+            <span><span class="legend-dot bg-primary"></span> Warehouse</span>
+            <span><span class="legend-dot bg-warning"></span> Pending Delivery</span>
+            <span><span class="legend-dot bg-success"></span> Arrived Stop</span>
+            <span><span class="legend-dot truck-dot"></span> Truck</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+          <div
+            class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center"
+          >
+            <h2 class="h6 fw-bold mb-0">Route Stops</h2>
+            <span class="badge bg-light text-dark border">{{ sortedStops().length }}</span>
+          </div>
+
+          <div class="card-body">
+            @if (sortedStops().length === 0) {
+              <div class="text-center text-muted small py-4">
+                No stops configured for this trip.
+              </div>
+            } @else {
+              <ul class="stop-timeline list-unstyled mb-0">
+                @for (stop of sortedStops(); track stop.sequence) {
+                  <li class="stop-timeline-item">
+                    <span
+                      class="stop-step-badge"
+                      [class.arrived]="stop.arrivedAt"
+                      [class.next]="nextPendingStop()?.sequence === stop.sequence"
+                    >
+                      @if (stop.arrivedAt) {
+                        <i class="bi bi-check-lg"></i>
+                      } @else {
+                        {{ stop.sequence }}
+                      }
+                    </span>
+
+                    <div class="stop-content">
+                      <div class="d-flex justify-content-between align-items-start gap-2">
+                        <span class="fw-semibold text-dark">{{ stop.zoneName }}</span>
+                        <span
+                          class="badge rounded-pill"
+                          [ngClass]="
+                            stop.zoneType === 'Delivery'
+                              ? 'bg-primary-subtle text-primary-emphasis'
+                              : 'bg-secondary-subtle text-secondary-emphasis'
+                          "
+                        >
+                          {{ stop.zoneType }}
+                        </span>
+                      </div>
+
+                      @if (stop.arrivedAt) {
+                        <div class="small text-success fw-medium mt-1">
+                          Arrived {{ stop.arrivedAt | date: 'medium' }}
+                        </div>
+                      } @else if (nextPendingStop()?.sequence === stop.sequence) {
+                        <div class="small text-primary fw-medium mt-1">Next expected stop</div>
+                      } @else {
+                        <div class="small text-muted mt-1">Pending arrival</div>
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

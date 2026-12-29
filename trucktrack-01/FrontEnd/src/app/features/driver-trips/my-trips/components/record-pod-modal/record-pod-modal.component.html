@@ -1,0 +1,177 @@
+<div
+  class="modal fade show pod-modal-backdrop"
+  tabindex="-1"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="recordPodTitle"
+  (click)="onBackdropClick($event)"
+>
+  <div class="modal-dialog pod-modal-dialog" role="document">
+    <form
+      class="modal-content shadow border-0 pod-modal-content"
+      [formGroup]="podForm"
+      (ngSubmit)="onSubmit()"
+      [attr.data-form-sync]="formEvents() ? '' : null"
+    >
+      <div class="modal-header">
+        <div>
+          <h5 id="recordPodTitle" class="modal-title fw-bold mb-0">
+            {{ isReupload() ? 'Re-upload Proof of Delivery' : 'Record Proof of Delivery' }}
+          </h5>
+          <small class="text-muted">
+            Trip <strong>{{ trip().reference }}</strong> &mdash; Stop #{{ stop().sequence }}:
+            {{ stop().zoneName }}
+          </small>
+        </div>
+        <button
+          type="button"
+          class="btn-close"
+          aria-label="Close"
+          [disabled]="isSubmitting()"
+          (click)="onClose()"
+        ></button>
+      </div>
+
+      <div class="modal-body pod-modal-body">
+        @if (isReupload() && stop().podReuploadRequestNote; as note) {
+          <div class="alert alert-warning small mb-3" role="alert">
+            <div class="fw-semibold mb-1">Dispatcher / Admin Note</div>
+            <div>{{ note }}</div>
+          </div>
+        }
+
+        @if (apiError()) {
+          <div class="alert alert-danger d-flex align-items-start gap-2 small mb-3" role="alert">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="flex-shrink-0 mt-1"
+            >
+              <path
+                d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+              ></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>{{ apiError() }}</span>
+          </div>
+        }
+
+        <!-- Receiver Name -->
+        <div class="mb-2">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label for="podReceiverName" class="form-label fw-semibold mb-0">
+              Receiver Name <span class="text-danger">*</span>
+            </label>
+            <small class="text-muted">{{ receiverNameLength() }}/150</small>
+          </div>
+          <input
+            id="podReceiverName"
+            type="text"
+            class="form-control"
+            maxlength="150"
+            placeholder="Full name of the person receiving the shipment"
+            formControlName="receiverName"
+            [class.is-invalid]="
+              podForm.controls.receiverName.touched && podForm.controls.receiverName.invalid
+            "
+          />
+          @if (podForm.controls.receiverName.touched && podForm.controls.receiverName.invalid) {
+            @if (
+              podForm.controls.receiverName.hasError('required') ||
+              podForm.controls.receiverName.hasError('whitespace')
+            ) {
+              <div class="invalid-feedback d-block">Receiver name is required.</div>
+            } @else if (podForm.controls.receiverName.hasError('maxlength')) {
+              <div class="invalid-feedback d-block">
+                Receiver name must not exceed 150 characters.
+              </div>
+            }
+          }
+        </div>
+
+        <!-- POD Photo -->
+        <div class="mb-2">
+          <label for="podPhotoInput" class="form-label fw-semibold mb-1">
+            Delivery Photo <span class="text-danger">*</span>
+          </label>
+          <input
+            #photoInput
+            id="podPhotoInput"
+            type="file"
+            class="form-control"
+            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+            [disabled]="isSubmitting()"
+            [class.is-invalid]="fileError() !== null"
+            (change)="onFileSelected($event)"
+          />
+          <div class="form-text">
+            Allowed formats: JPG, JPEG, PNG, WEBP &middot; Max size: 5 MB.
+          </div>
+
+          @if (fileError(); as errorText) {
+            <div class="invalid-feedback d-block">{{ errorText }}</div>
+          }
+        </div>
+
+        <!-- Preview -->
+        @if (previewUrl(); as imgSrc) {
+          <div class="pod-preview-box mt-2 p-2 border rounded bg-light">
+            <img [src]="imgSrc" alt="POD photo preview" class="pod-preview-img rounded" />
+            <div class="d-flex justify-content-between align-items-center mt-2 gap-2">
+              @if (selectedFile(); as file) {
+                <small class="text-muted text-truncate">
+                  {{ file.name }} ({{ formatFileSize(file.size) }})
+                </small>
+              }
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger text-nowrap"
+                [disabled]="isSubmitting()"
+                (click)="clearPhoto(photoInput)"
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [disabled]="isSubmitting()"
+          (click)="onClose()"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="btn fw-semibold"
+          [class.btn-warning]="isReupload()"
+          [class.btn-success]="!isReupload()"
+          [disabled]="isSubmitting()"
+        >
+          @if (isSubmitting()) {
+            <span
+              class="spinner-border spinner-border-sm me-2"
+              role="status"
+              aria-hidden="true"
+            ></span>
+            {{ isReupload() ? 'Re-uploading POD...' : 'Uploading POD...' }}
+          } @else {
+            {{ isReupload() ? 'Submit Re-upload' : 'Submit Proof of Delivery' }}
+          }
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

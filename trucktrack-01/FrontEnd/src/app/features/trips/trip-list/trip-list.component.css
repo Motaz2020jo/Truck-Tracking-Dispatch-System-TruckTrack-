@@ -1,0 +1,44 @@
+.status-badge {
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+
+.status-badge--planned {
+  background-color: #eef2f7;
+  color: #475569;
+}
+
+.status-badge--dispatched {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.status-badge--intransit {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+}
+
+.status-badge--delivered {
+  background-color: #e0f2fe;
+  color: #0369a1;
+}
+
+.status-badge--completed {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.status-badge--cancelled {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.status-badge--unassigned {
+  background-color: #f1f5f9;
+  color: #64748b;
+}
+
+.trip-pod-thumb {
+  width: 56px;
+  height: 56px;
+}

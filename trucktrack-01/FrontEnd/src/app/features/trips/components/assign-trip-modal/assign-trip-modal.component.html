@@ -1,0 +1,153 @@
+<div
+  class="modal fade show d-block"
+  tabindex="-1"
+  role="dialog"
+  style="background-color: rgba(0, 0, 0, 0.5)"
+>
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content shadow">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title mb-0">
+            {{ trip.truckId && trip.driverId ? 'Reassign' : 'Assign' }} Truck &amp; Driver
+          </h5>
+          <small class="text-muted">
+            Trip <strong>{{ trip.reference }}</strong> &mdash; {{ trip.customerName }}
+          </small>
+        </div>
+        <button
+          type="button"
+          class="btn-close"
+          aria-label="Close"
+          [disabled]="isSubmitting()"
+          (click)="onClose()"
+        ></button>
+      </div>
+
+      <form [formGroup]="assignForm" (ngSubmit)="onSubmit()">
+        <div class="modal-body">
+          <!-- Trip Schedule Summary -->
+          <div class="alert alert-light border small mb-3">
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+              <span><strong>Planned Start:</strong> {{ trip.plannedStart | date: 'medium' }}</span>
+              <span
+                ><strong>Expected Arrival:</strong>
+                {{ trip.expectedArrival | date: 'medium' }}</span
+              >
+            </div>
+          </div>
+
+          <!-- API Error Alert -->
+          @if (errorMessage()) {
+            <div class="alert alert-danger d-flex align-items-start gap-2" role="alert">
+              <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+              <div>{{ errorMessage() }}</div>
+            </div>
+          }
+
+          @if (isLoadingResources()) {
+            <div class="text-center py-4">
+              <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+              </div>
+              <p class="text-muted small mt-2 mb-0">
+                Loading available trucks and active drivers...
+              </p>
+            </div>
+          } @else {
+            <!-- Truck Selection -->
+            <div class="mb-3">
+              <label for="truckSelect" class="form-label fw-semibold">
+                Available Truck <span class="text-danger">*</span>
+              </label>
+              <select
+                id="truckSelect"
+                class="form-select"
+                formControlName="truckId"
+                [class.is-invalid]="
+                  assignForm.get('truckId')?.invalid && assignForm.get('truckId')?.touched
+                "
+              >
+                <option [ngValue]="null" disabled>-- Select an available truck --</option>
+                @for (truck of trucks(); track truck.id) {
+                  <option [ngValue]="truck.id">
+                    {{ truck.plateNumber }} - {{ truck.model }} ({{ truck.capacityTons }} Tons)
+                  </option>
+                }
+              </select>
+              @if (assignForm.get('truckId')?.invalid && assignForm.get('truckId')?.touched) {
+                <div class="invalid-feedback">Please select an available truck.</div>
+              }
+              @if (trucks().length === 0) {
+                <div class="form-text text-warning">
+                  No trucks with status "Available" were found.
+                </div>
+              }
+            </div>
+
+            <!-- Driver Selection -->
+            <div class="mb-2">
+              <label for="driverSelect" class="form-label fw-semibold">
+                Active Driver <span class="text-danger">*</span>
+              </label>
+              <select
+                id="driverSelect"
+                class="form-select"
+                formControlName="driverId"
+                [class.is-invalid]="
+                  assignForm.get('driverId')?.invalid && assignForm.get('driverId')?.touched
+                "
+              >
+                <option [ngValue]="null" disabled>-- Select an active driver --</option>
+                @for (driver of drivers(); track driver.id) {
+                  <option [ngValue]="driver.id" [disabled]="isLicenceExpired(driver)">
+                    {{ driver.fullName }}
+                    @if (driver.licenceNumber) {
+                      ({{ driver.licenceNumber }})
+                    }
+                    @if (isLicenceExpired(driver)) {
+                      - [Expired Licence]
+                    }
+                  </option>
+                }
+              </select>
+              @if (assignForm.get('driverId')?.invalid && assignForm.get('driverId')?.touched) {
+                <div class="invalid-feedback">Please select an active driver.</div>
+              }
+              @if (drivers().length === 0) {
+                <div class="form-text text-warning">No active drivers were found.</div>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            [disabled]="isSubmitting()"
+            (click)="onClose()"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="isLoadingResources() || isSubmitting() || assignForm.invalid"
+          >
+            @if (isSubmitting()) {
+              <span
+                class="spinner-border spinner-border-sm me-1"
+                role="status"
+                aria-hidden="true"
+              ></span>
+              Assigning...
+            } @else {
+              Save Assignment
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,241 @@
+<section class="d-flex flex-column gap-4">
+  <header class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+    <div>
+      <h1 class="page-title m-0">Audit Logs</h1>
+      <p class="page-subtitle mt-1 mb-0">Track administrative actions, role changes, trips, alerts, and zones</p>
+    </div>
+    <button
+      type="button"
+      class="btn btn-outline-secondary btn-filter-action"
+      [disabled]="isLoading()"
+      (click)="goToPage(pageNumber())"
+    >
+      Refresh
+    </button>
+  </header>
+
+  @if (errorMessage(); as err) {
+    <div class="alert-error d-flex align-items-center justify-content-between gap-3" role="alert">
+      <span>{{ err }}</span>
+      <button
+        type="button"
+        class="btn btn-link btn-dismiss text-decoration-none p-1"
+        (click)="errorMessage.set(null)"
+      >
+        Dismiss
+      </button>
+    </div>
+  }
+
+  <!-- Filters card -->
+  <div class="bg-white border border-light-subtle rounded-4 p-4 shadow-sm">
+    <form [formGroup]="filterForm" (ngSubmit)="applyFilters()" class="row g-3 align-items-end">
+      <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label field-label mb-1" for="filterUserId">User ID</label>
+        <input
+          id="filterUserId"
+          type="number"
+          min="1"
+          class="form-control custom-input"
+          placeholder="e.g. 10"
+          formControlName="userId"
+        />
+      </div>
+
+      <div class="col-12 col-sm-6 col-lg-3">
+        <label class="form-label field-label mb-1" for="filterAction">Action</label>
+        <input
+          id="filterAction"
+          type="text"
+          list="auditActionSuggestions"
+          class="form-control custom-input"
+          placeholder="e.g. RoleChanged"
+          formControlName="action"
+        />
+        <datalist id="auditActionSuggestions">
+          <option value="RoleChanged"></option>
+          <option value="UserDeactivated"></option>
+          <option value="TripCreated"></option>
+          <option value="TripAssigned"></option>
+          <option value="TripCancelled"></option>
+          <option value="AlertResolved"></option>
+          <option value="ZoneCreated"></option>
+          <option value="ZoneUpdated"></option>
+        </datalist>
+      </div>
+
+      <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label field-label mb-1" for="filterFromDate">From Date</label>
+        <input
+          id="filterFromDate"
+          type="date"
+          class="form-control custom-input"
+          formControlName="fromDate"
+        />
+      </div>
+
+      <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label field-label mb-1" for="filterToDate">To Date</label>
+        <input
+          id="filterToDate"
+          type="date"
+          class="form-control custom-input"
+          formControlName="toDate"
+        />
+      </div>
+
+      <div class="col-12 col-lg-3 d-flex align-items-center justify-content-lg-end gap-2 flex-wrap">
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-filter-action"
+          [disabled]="isLoading()"
+          (click)="resetFilters()"
+        >
+          Clear Filters
+        </button>
+        <button
+          type="submit"
+          class="btn btn-outline-primary btn-filter-action"
+          [disabled]="isLoading()"
+        >
+          Apply
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Table card -->
+  <div class="surface-card bg-white border border-light-subtle rounded-4 overflow-hidden shadow-sm">
+    @if (isLoading()) {
+      <div class="state-box py-5 px-4 text-center text-secondary">
+        <div class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></div>
+        Loading audit logs...
+      </div>
+    } @else if (logs().length === 0) {
+      <div class="state-box py-5 px-4 text-center">
+        <div class="fw-semibold text-dark mb-1">No audit logs found</div>
+        <div class="small text-secondary">
+          There are currently no audit records matching your filters.
+        </div>
+      </div>
+    } @else {
+      <div class="table-responsive bg-white">
+        <table class="table table-hover align-middle bg-white data-table mb-0 w-100">
+          <thead class="bg-white border-bottom">
+            <tr>
+              <th class="bg-white text-secondary fw-semibold py-3" style="width: 180px;">Timestamp</th>
+              <th class="bg-white text-secondary fw-semibold py-3" style="width: 90px;">User ID</th>
+              <th class="bg-white text-secondary fw-semibold py-3" style="width: 180px;">Action</th>
+              <th class="bg-white text-secondary fw-semibold py-3" style="width: 180px;">Entity</th>
+              <th class="bg-white text-secondary fw-semibold py-3">Details</th>
+              <th class="bg-white text-secondary fw-semibold py-3 text-end" style="width: 90px;">View</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (log of logs(); track log.id) {
+              <tr>
+                <td class="text-nowrap py-3">{{ log.timestamp | date: 'yyyy-MM-dd HH:mm:ss' }}</td>
+                <td class="strong-cell py-3">#{{ log.userId }}</td>
+                <td class="py-3">
+                  <span class="badge rounded-pill px-3 py-2 fw-semibold" [class]="actionBadgeClass(log.action)">
+                    {{ log.action }}
+                  </span>
+                </td>
+                <td class="text-nowrap py-3">
+                  <span class="strong-cell">{{ log.entityName }}</span>
+                  <span class="text-secondary"> #{{ log.entityId }}</span>
+                </td>
+                <td class="py-3">
+                  <div class="text-truncate mw-100" [title]="log.details ?? ''">
+                    {{ log.details || '—' }}
+                  </div>
+                </td>
+                <td class="text-end py-3">
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary btn-sm btn-row-action"
+                    (click)="openDetails(log)"
+                  >
+                    Details
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <!-- Pagination Footer -->
+    <div class="card-footer bg-white py-2">
+      <app-pagination-bar
+        [pageNumber]="pageNumber()"
+        [pageSize]="pageSize()"
+        [totalCount]="totalCount()"
+        [totalPages]="totalPages()"
+        [hasPreviousPage]="hasPreviousPage()"
+        [hasNextPage]="hasNextPage()"
+        [isLoading]="isLoading()"
+        itemLabel="logs"
+        (pageChange)="goToPage($event)"
+        (pageSizeChange)="onPageSizeChange($event)"
+      />
+    </div>
+  </div>
+
+  <!-- Details modal -->
+  @if (selectedLog(); as log) {
+    <div
+      class="modal fade show d-block bg-dark bg-opacity-50"
+      tabindex="-1"
+      role="dialog"
+      aria-modal="true"
+      (click)="closeDetails()"
+    >
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" (click)="$event.stopPropagation()">
+        <div class="modal-content border-0 rounded-4 shadow-lg">
+          <div class="modal-header bg-white px-4 py-3">
+            <h2 class="modal-title fs-5 fw-semibold text-dark m-0">Audit Log #{{ log.id }}</h2>
+            <button type="button" class="btn-close" aria-label="Close" (click)="closeDetails()"></button>
+          </div>
+          <div class="modal-body fs-6 px-4 py-3">
+            <dl class="row mb-0 gy-3">
+              <dt class="col-sm-4 text-dark fw-semibold">Timestamp</dt>
+              <dd class="col-sm-8 text-body mb-0">{{ log.timestamp | date: 'yyyy-MM-dd HH:mm:ss' }}</dd>
+
+              <dt class="col-sm-4 text-dark fw-semibold">User ID</dt>
+              <dd class="col-sm-8 text-dark fw-semibold mb-0">#{{ log.userId }}</dd>
+
+              <dt class="col-sm-4 text-dark fw-semibold">Action</dt>
+              <dd class="col-sm-8 mb-0">
+                <span class="badge rounded-pill px-3 py-2 fw-semibold" [class]="actionBadgeClass(log.action)">
+                  {{ log.action }}
+                </span>
+              </dd>
+
+              <dt class="col-sm-4 text-dark fw-semibold">Entity</dt>
+              <dd class="col-sm-8 mb-0">
+                <span class="fs-5 fw-semibold text-dark">{{ log.entityName }}</span>
+                <span class="fs-6 text-secondary fw-medium"> #{{ log.entityId }}</span>
+              </dd>
+
+              <dt class="col-sm-4 text-dark fw-semibold">Details</dt>
+              <dd class="col-sm-8 mb-0">
+                <pre class="bg-light text-dark p-3 rounded-3 border mb-0 text-break fw-medium">{{ log.details || 'No details' }}</pre>
+              </dd>
+            </dl>
+          </div>
+          <div class="modal-footer bg-white px-4 py-3">
+            <button
+              type="button"
+              class="btn btn-outline-secondary btn-filter-action fw-medium"
+              (click)="closeDetails()"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</section>

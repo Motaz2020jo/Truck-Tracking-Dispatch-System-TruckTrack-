@@ -1,0 +1,277 @@
+<section class="d-flex flex-column gap-4">
+  <header class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+    <div>
+      <h1 class="page-title m-0">Dashboard</h1>
+      <p class="page-subtitle mt-1 mb-0">Live overview of trips, on-time performance, and alerts</p>
+    </div>
+  </header>
+
+  @let kpis = dashboardService.kpis();
+  @let charts = dashboardService.charts();
+  @let kpiError = dashboardService.error();
+  @let chartsError = dashboardService.chartsError();
+  @let isKpiLoading = dashboardService.isLoading();
+  @let isChartsLoading = dashboardService.isChartsLoading();
+  @let hasAnyData = !!(kpis || charts);
+  @let isBothFailed = !!(kpiError && chartsError && !hasAnyData);
+
+  @if (!hasAnyData && (kpiError || chartsError)) {
+    <div
+      class="alert alert-danger alert-dismissible fade show d-flex align-items-center justify-content-between gap-3 p-4 fs-5 rounded-3 border-start border-4 border-danger shadow-sm m-0"
+      role="alert"
+    >
+      <div class="d-flex align-items-center gap-3">
+        <i class="bi bi-exclamation-triangle-fill fs-3 flex-shrink-0"></i>
+        <span>
+          {{
+            isBothFailed
+              ? 'Unable to load dashboard overview right now.'
+              : (kpiError || chartsError)
+          }}
+        </span>
+      </div>
+      <button
+        type="button"
+        class="btn btn-outline-danger btn-sm fw-semibold flex-shrink-0"
+        (click)="dismissAllErrors()"
+      >
+        Dismiss
+      </button>
+    </div>
+  } @else if ((isKpiLoading || isChartsLoading) && !hasAnyData) {
+    <div class="surface-card state-box d-flex align-items-center justify-content-center gap-3 p-5">
+      <div class="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true"></div>
+      <span>Loading dashboard...</span>
+    </div>
+  } @else if (hasAnyData) {
+    <div class="row g-3 align-items-stretch">
+      @if (kpis) {
+        <div class="col-12 col-xl-6">
+          <div class="row g-3 h-100">
+            <div class="col-12 col-sm-6">
+              <div class="kpi-card d-flex flex-column justify-content-between p-3 p-md-4 h-100">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <span class="fw-semibold text-secondary small">Trucks on the road</span>
+                  <span class="kpi-icon kpi-icon--trucks rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" aria-hidden="true">
+                    <i class="bi bi-truck"></i>
+                  </span>
+                </div>
+                <div class="kpi-value fw-bold text-dark text-center my-2">{{ kpis.trucksOnTheRoad }}</div>
+                <div class="small text-secondary text-center">Trips In Transit now</div>
+              </div>
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <div class="kpi-card d-flex flex-column justify-content-between p-3 p-md-4 h-100">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <span class="fw-semibold text-secondary small">Trips today</span>
+                  <span class="kpi-icon kpi-icon--trips rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" aria-hidden="true">
+                    <i class="bi bi-box-seam"></i>
+                  </span>
+                </div>
+                <div class="kpi-value fw-bold text-dark text-center my-2">{{ kpis.tripsToday }}</div>
+                <div class="small text-secondary text-center">Planned start today · UTC</div>
+              </div>
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <div class="kpi-card d-flex flex-column justify-content-between p-3 p-md-4 h-100">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <span class="fw-semibold text-secondary small">On-time rate</span>
+                  <span class="kpi-icon kpi-icon--ontime rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" aria-hidden="true">
+                    <i class="bi bi-check-circle"></i>
+                  </span>
+                </div>
+                <div class="kpi-value fw-bold text-dark text-center my-2">{{ kpis.onTimeRate | number: '1.0-1' }}%</div>
+                <div class="small text-secondary text-center">Delivered in last 30 days</div>
+              </div>
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <div class="kpi-card d-flex flex-column justify-content-between p-3 p-md-4 h-100">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <span class="fw-semibold text-secondary small">Open alerts</span>
+                  <span class="kpi-icon kpi-icon--alerts rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" aria-hidden="true">
+                    <i class="bi bi-exclamation-triangle"></i>
+                  </span>
+                </div>
+                <div class="kpi-value fw-bold text-dark text-center my-2">{{ kpis.openAlerts }}</div>
+                <div class="small text-secondary text-center">Status Open</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      } @else if (kpiError || isKpiLoading) {
+        <div class="col-12 col-xl-6">
+          <div class="surface-card d-flex flex-column align-items-center justify-content-center gap-3 p-4 h-100 text-center">
+            @if (isKpiLoading) {
+              <div class="spinner-border text-primary" role="status" aria-hidden="true"></div>
+              <span class="small text-secondary">Loading KPIs...</span>
+            } @else {
+              <span class="text-secondary">{{ kpiError }}</span>
+              <button
+                type="button"
+                class="btn btn-primary btn-sm rounded-3 px-3 d-inline-flex align-items-center justify-content-center gap-2"
+                [disabled]="isKpiLoading"
+                (click)="dashboardService.loadKpis()"
+              >
+                @if (isKpiLoading) {
+                  <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                  <span>Retrying...</span>
+                } @else {
+                  <span>Retry</span>
+                }
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="col-12" [class.col-xl-6]="!!kpis || !!kpiError || isKpiLoading">
+        <div class="surface-card d-flex flex-column p-3 p-md-4 h-100">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+            <h2 class="form-title m-0">Trips completed per day</h2>
+            <span class="small text-secondary">Last 14 days</span>
+          </div>
+          <div class="chart-box chart-box--lg position-relative flex-grow-1 w-100">
+            @if (isChartsLoading && !(charts?.tripsCompletedPerDay?.length ?? 0)) {
+              <div class="state-box h-100 d-flex flex-column align-items-center justify-content-center gap-2 text-center">
+                <div class="spinner-border text-primary" role="status" aria-hidden="true"></div>
+                <span class="small text-secondary">Loading chart...</span>
+              </div>
+            } @else if (chartsError && !(charts?.tripsCompletedPerDay?.length ?? 0)) {
+              <div class="state-box h-100 d-flex flex-column align-items-center justify-content-center gap-2 text-center">
+                <span>{{ chartsError }}</span>
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm rounded-3 px-3 d-inline-flex align-items-center justify-content-center gap-2"
+                  [disabled]="isChartsLoading"
+                  (click)="dashboardService.loadCharts()"
+                >
+                  @if (isChartsLoading) {
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    <span>Retrying...</span>
+                  } @else {
+                    <span>Retry</span>
+                  }
+                </button>
+              </div>
+            } @else if ((charts?.tripsCompletedPerDay?.length ?? 0) === 0 && !isKpiLoading) {
+              <div class="state-box h-100 d-flex align-items-center justify-content-center">
+                No completed trips data.
+              </div>
+            }
+            <canvas #tripsLineCanvas></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-12 col-xl-6">
+        <div class="surface-card d-flex flex-column p-3 p-md-4">
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+            <div>
+              <h2 class="form-title m-0">Alerts by type</h2>
+              <span class="small text-secondary">Last 30 days</span>
+            </div>
+
+            @if (charts?.alertsByType; as alertItems) {
+              @if (alertItems.length > 0) {
+                @let totalAlerts = getTotalAlerts(alertItems);
+                @let topAlert = getTopAlert(alertItems);
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                  <span class="alert-summary-pill">
+                    Total: <strong>{{ totalAlerts }}</strong>
+                  </span>
+                  @if (topAlert) {
+                    <span class="alert-summary-pill">
+                      Top: <strong>{{ topAlert.alertType }}</strong>
+                    </span>
+                  }
+                </div>
+              }
+            }
+          </div>
+
+          <div class="chart-box position-relative w-100 mb-3">
+            @if (isChartsLoading && !(charts?.alertsByType?.length ?? 0)) {
+              <div class="state-box h-100 d-flex flex-column align-items-center justify-content-center gap-2 text-center">
+                <div class="spinner-border text-primary" role="status" aria-hidden="true"></div>
+                <span class="small text-secondary">Loading chart...</span>
+              </div>
+            } @else if (chartsError && !(charts?.alertsByType?.length ?? 0)) {
+              <div class="state-box h-100 d-flex flex-column align-items-center justify-content-center gap-2 text-center">
+                <span>{{ chartsError }}</span>
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm rounded-3 px-3 d-inline-flex align-items-center justify-content-center gap-2"
+                  [disabled]="isChartsLoading"
+                  (click)="dashboardService.loadCharts()"
+                >
+                  @if (isChartsLoading) {
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    <span>Retrying...</span>
+                  } @else {
+                    <span>Retry</span>
+                  }
+                </button>
+              </div>
+            } @else if ((charts?.alertsByType?.length ?? 0) === 0 && !isKpiLoading) {
+              <div class="state-box h-100 d-flex align-items-center justify-content-center">
+                No alerts data.
+              </div>
+            }
+            <canvas #alertsBarCanvas></canvas>
+          </div>
+
+          @if (charts?.alertsByType; as alertItems) {
+            @if (alertItems.length > 0) {
+              <div class="border-top pt-3">
+                <div class="row g-2">
+                  @for (item of alertItems; track item.alertType) {
+                    <div class="col-12 col-sm-6">
+                      <div class="alert-item-card d-flex align-items-center justify-content-between px-3 py-2 border bg-light-subtle small h-100">
+                        <span class="d-flex align-items-center gap-2 text-dark fw-medium">
+                          <span
+                            class="alert-dot rounded-circle d-inline-block flex-shrink-0"
+                            [style.backgroundColor]="
+                              item.alertType === 'Speeding'
+                                ? '#f59e0b'
+                                : item.alertType === 'RestrictedZone'
+                                  ? '#ef4444'
+                                  : '#94a3b8'
+                            "
+                          ></span>
+                          {{ item.alertType }}
+                        </span>
+                        <span class="fw-semibold text-dark">{{ item.count }}</span>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  } @else {
+    <div class="surface-card d-flex align-items-center justify-content-between gap-3 p-4">
+      <span class="text-muted">Dashboard data is unavailable right now.</span>
+      <button
+        type="button"
+        class="btn btn-primary btn-sm rounded-3 px-3 d-inline-flex align-items-center gap-2"
+        [disabled]="isKpiLoading || isChartsLoading"
+        (click)="retryLoad()"
+      >
+        @if (isKpiLoading || isChartsLoading) {
+          <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+          <span>Retrying...</span>
+        } @else {
+          <span>Retry</span>
+        }
+      </button>
+    </div>
+  }
+</section>

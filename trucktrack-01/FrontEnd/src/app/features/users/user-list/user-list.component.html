@@ -1,0 +1,305 @@
+<section class="d-flex flex-column gap-4 p-3 p-md-4">
+  <!-- Header -->
+  <header class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+    <div>
+      <h1 class="page-title m-0">Users Management</h1>
+      <p class="page-subtitle mt-1 mb-0">Create accounts, assign roles, and manage access</p>
+    </div>
+
+    <button type="button" class="btn btn-primary btn-add-main" (click)="openCreateModal()">
+       Create User
+    </button>
+  </header>
+
+  <!-- Alerts -->
+  @if (successMessage()) {
+    <div class="alert alert-success d-flex justify-content-between align-items-center py-2 mb-0" role="alert">
+      <span>{{ successMessage() }}</span>
+      <button
+        type="button"
+        class="btn btn-link p-0 btn-dismiss text-decoration-none"
+        (click)="successMessage.set(null)"
+      >
+        Dismiss
+      </button>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert-error d-flex justify-content-between align-items-center mb-0" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button
+        type="button"
+        class="btn btn-link p-0 btn-dismiss text-decoration-none"
+        (click)="errorMessage.set(null)"
+      >
+        Dismiss
+      </button>
+    </div>
+  }
+
+  <!-- Filters -->
+  <div class="surface-card filter-card shadow-sm">
+    <form class="row g-3 align-items-end" [formGroup]="filterForm" (ngSubmit)="loadUsers()">
+      <div class="col-12 col-md-5 col-lg-5">
+        <label class="form-label field-label mb-1" for="filterSearch">Search</label>
+        <input
+          id="filterSearch"
+          type="text"
+          class="form-control custom-input"
+          formControlName="search"
+          placeholder="Name, email, or phone..."
+        />
+      </div>
+
+      <div class="col-6 col-md-3 col-lg-2">
+        <label class="form-label field-label mb-1" for="filterRole">Role</label>
+        <select id="filterRole" class="form-select custom-input" formControlName="role">
+          <option value="">All roles</option>
+          @for (role of roles; track role.id) {
+            <option [value]="role.name">{{ role.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <label class="form-label field-label mb-1" for="filterStatus">Status</label>
+        <select id="filterStatus" class="form-select custom-input" formControlName="isActive">
+          <option value="">All Status</option>
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+      </div>
+
+      <div class="col-12 col-lg-3 d-flex align-items-center justify-content-lg-end gap-2 flex-wrap">
+        <button type="button" class="btn btn-outline-secondary btn-filter-action" (click)="resetFilters()">
+          Clear Filters
+        </button>
+        <button type="submit" class="btn btn-outline-primary btn-filter-action">
+          Apply
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Users Table -->
+  <div class="surface-card overflow-hidden shadow-sm">
+    @if (isLoading()) {
+      <div class="state-box">Loading users...</div>
+    } @else if (users().length === 0) {
+      <div class="state-box">No users found.</div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table data-table mb-0 w-100">
+          <thead>
+            <tr>
+              <th>Full Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Role</th>
+              <th>Password Setup</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of users(); track user.id) {
+              <tr>
+                <td class="strong-cell text-nowrap">{{ user.fullName }}</td>
+                <td class="text-nowrap">{{ user.email }}</td>
+                <td class="text-nowrap">{{ user.phoneNumber || '—' }}</td>
+                <td>
+                  <select
+                    class="form-select form-select-sm pe-5"
+                    style="min-width: 140px; width: auto;"
+                    [disabled]="busyUserId() === user.id"
+                    (change)="onRoleChange(user, $event)"
+                  >
+                    @for (role of roles; track role.id) {
+                      <option [value]="role.id" [selected]="role.id === user.roleId">
+                        {{ role.name }}
+                      </option>
+                    }
+                  </select>
+                </td>
+                <td class="text-nowrap">
+                  @if (user.mustChangePassword) {
+                    <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                      Pending
+                    </span>
+                  } @else {
+                    <span class="badge rounded-pill bg-light text-secondary border">
+                      Completed
+                    </span>
+                  }
+                </td>
+                <td class="text-nowrap">
+                  @if (user.isActive) {
+                    <span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle">
+                      Active
+                    </span>
+                  } @else {
+                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">
+                      Inactive
+                    </span>
+                  }
+                </td>
+                <td class="text-end text-nowrap">
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    [class.btn-row-danger]="user.isActive"
+                    [class.btn-outline-secondary]="!user.isActive"
+                    [disabled]="busyUserId() === user.id"
+                    (click)="toggleUserStatus(user)"
+                  >
+                    {{ user.isActive ? 'Deactivate' : 'Activate' }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Create User Modal (Bootstrap) -->
+@if (isCreateModalOpen()) {
+  <div
+    class="modal fade show d-block bg-dark bg-opacity-50"
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="createUserModalTitle"
+    (click)="closeCreateModal()"
+    (keydown.escape)="closeCreateModal()"
+  >
+    <div
+      class="modal-dialog modal-dialog-centered modal-dialog-scrollable px-2"
+      style="max-width: 620px;"
+      role="document"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-content border-0 shadow-lg rounded-4" style="max-height: 90vh;">
+        <div class="modal-header px-4 py-3">
+          <h2 id="createUserModalTitle" class="modal-title form-title h5 mb-0">Create New User</h2>
+          <button type="button" class="btn-close" (click)="closeCreateModal()" aria-label="Close"></button>
+        </div>
+
+        <form [formGroup]="createForm" (ngSubmit)="submitCreateUser()" novalidate class="d-flex flex-column overflow-hidden">
+          <div class="modal-body px-4 py-3 overflow-y-auto">
+            @if (modalError()) {
+              <div class="alert-error mb-3" role="alert">{{ modalError() }}</div>
+            }
+
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label field-label" for="fullName">Full Name</label>
+                <input
+                  id="fullName"
+                  type="text"
+                  class="form-control custom-input"
+                  formControlName="fullName"
+                  placeholder="Ahmad Driver"
+                />
+                @if (createForm.controls.fullName.touched && createForm.controls.fullName.invalid) {
+                  <div class="field-error mt-1">Full name is required (min 2 chars).</div>
+                }
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label class="form-label field-label" for="email">Email</label>
+                <input
+                  id="email"
+                  type="email"
+                  class="form-control custom-input"
+                  formControlName="email"
+                  placeholder="user@trucktrack.com"
+                />
+                @if (createForm.controls.email.touched && createForm.controls.email.invalid) {
+                  <div class="field-error mt-1">Please enter a valid email.</div>
+                }
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label class="form-label field-label" for="phoneNumber">Phone Number</label>
+                <input
+                  id="phoneNumber"
+                  type="text"
+                  class="form-control custom-input"
+                  formControlName="phoneNumber"
+                  placeholder="0790000000"
+                />
+                @if (createForm.controls.phoneNumber.touched && createForm.controls.phoneNumber.invalid) {
+                  <div class="field-error mt-1">Phone number is required.</div>
+                }
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label class="form-label field-label" for="roleId">Role</label>
+                <select id="roleId" class="form-select custom-input" formControlName="roleId">
+                  @for (role of roles; track role.id) {
+                    <option [value]="role.id">{{ role.name }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label field-label" for="temporaryPassword">Temporary Password</label>
+                <input
+                  id="temporaryPassword"
+                  type="password"
+                  class="form-control custom-input"
+                  formControlName="temporaryPassword"
+                  placeholder="Pass@123"
+                />
+                @if (createForm.controls.temporaryPassword.touched && createForm.controls.temporaryPassword.invalid) {
+                  <div class="field-error mt-1">Temporary password must be at least 6 characters.</div>
+                }
+              </div>
+
+              @if (isDriverSelected()) {
+                <div class="col-12 col-md-6">
+                  <label class="form-label field-label" for="licenceNumber">Licence Number</label>
+                  <input
+                    id="licenceNumber"
+                    type="text"
+                    class="form-control custom-input"
+                    formControlName="licenceNumber"
+                    placeholder="Optional"
+                  />
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <label class="form-label field-label" for="licenceExpiry">Licence Expiry</label>
+                  <input
+                    id="licenceExpiry"
+                    type="date"
+                    class="form-control custom-input"
+                    formControlName="licenceExpiry"
+                  />
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="modal-footer px-4 py-3 gap-2">
+            <button
+              type="button"
+              class="btn btn-outline-secondary btn-filter-action"
+              (click)="closeCreateModal()"
+              [disabled]="isSubmitting()"
+            >
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary btn-filter-action" [disabled]="isSubmitting()">
+              {{ isSubmitting() ? 'Creating...' : 'Create User' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,315 @@
+<section class="zones-page d-flex flex-column gap-4">
+  <header class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+    <div>
+      <h1 class="page-title m-0">Zones Management</h1>
+      <p class="page-subtitle mt-1 mb-0">
+        Manage delivery, warehouse, and restricted zones with map boundaries
+      </p>
+    </div>
+
+    <button type="button" class="btn btn-primary btn-add-main" (click)="openCreateForm()">
+      Add Zone
+    </button>
+  </header>
+
+  @if (zonesService.error(); as errorMsg) {
+    <div class="alert-error d-flex align-items-center justify-content-between gap-3" role="alert">
+      <span>{{ errorMsg }}</span>
+      <button type="button" class="btn btn-link btn-dismiss text-decoration-none p-1" (click)="zonesService.clearError()">
+        Dismiss
+      </button>
+    </div>
+  }
+
+  <div class="surface-card filter-card d-flex align-items-end justify-content-between gap-4 flex-wrap">
+    <div class="row g-3 align-items-end flex-grow-1">
+      <div class="col-12 col-md-5 col-lg-5">
+        <label for="zoneSearch" class="form-label field-label mb-1">Search</label>
+        <input
+          id="zoneSearch"
+          type="text"
+          class="form-control custom-input"
+          placeholder="Search by zone name..."
+          [value]="draftSearch()"
+          (input)="draftSearch.set($any($event.target).value)"
+          (keyup.enter)="applyFilters()"
+        />
+      </div>
+
+      <div class="col-12 col-md-3 col-lg-3">
+        <label for="zoneTypeFilter" class="form-label field-label mb-1">Type</label>
+        <select
+          id="zoneTypeFilter"
+          class="form-select custom-input"
+          [value]="draftType()"
+          (change)="draftType.set($any($event.target).value)"
+        >
+          <option value="">All Types</option>
+          @for (type of zoneTypes; track type) {
+            <option [value]="type">{{ type }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-12 col-md-4 col-lg-4">
+        <label for="zoneCustomerFilter" class="form-label field-label mb-1">Customer</label>
+        <select
+          id="zoneCustomerFilter"
+          class="form-select custom-input"
+          [disabled]="!!draftType() && draftType() !== 'Delivery'"
+          [value]="draftCustomerId() ?? ''"
+          (change)="draftCustomerId.set($any($event.target).value ? Number($any($event.target).value) : null)"
+        >
+          <option value="">All Customers</option>
+          @for (customer of customersService.customers(); track customer.id) {
+            <option [value]="customer.id">{{ customer.name }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <button type="button" class="btn btn-outline-secondary btn-filter-action" (click)="clearFilters()">
+        Clear Filters
+      </button>
+      <button type="button" class="btn btn-outline-primary btn-filter-action" (click)="applyFilters()">
+        Apply
+      </button>
+    </div>
+  </div>
+
+  @if (isFormOpen()) {
+    <div class="surface-card p-4">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h2 class="form-title m-0">
+          {{ editingZone() ? 'Edit Zone' : 'Add Zone' }}
+        </h2>
+        <button type="button" class="btn btn-link btn-dismiss text-decoration-none p-1" (click)="closeForm()">
+          Close
+        </button>
+      </div>
+
+      <form [formGroup]="zoneForm" (ngSubmit)="submitForm()">
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-6 col-lg-4">
+            <label for="zoneName" class="form-label field-label mb-1">Name *</label>
+            <input
+              id="zoneName"
+              type="text"
+              maxlength="150"
+              class="form-control custom-input"
+              formControlName="name"
+            />
+            @if (zoneForm.controls.name.value.length >= 150) {
+              <small class="field-error d-block mt-1">Maximum length reached (150/150 characters).</small>
+            }
+            @if ((zoneForm.controls.name.touched || zoneForm.controls.name.dirty) && zoneForm.controls.name.invalid) {
+              @if (zoneForm.controls.name.hasError('maxlength')) {
+                <small class="field-error d-block mt-1">Zone name must not exceed 150 characters.</small>
+              } @else {
+                <small class="field-error d-block mt-1">Zone name is required.</small>
+              }
+            }
+          </div>
+
+          <div class="col-12 col-md-6 col-lg-4">
+            <label for="zoneType" class="form-label field-label mb-1">Type *</label>
+            <select id="zoneType" class="form-select custom-input" formControlName="type">
+              @for (type of zoneTypes; track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+            </select>
+            @if ((zoneForm.controls.type.touched || zoneForm.controls.type.dirty) && zoneForm.controls.type.invalid) {
+              <small class="field-error d-block mt-1">Zone type is required.</small>
+            }
+          </div>
+
+          <div class="col-12 col-md-6 col-lg-4">
+            <label for="zoneCustomer" class="form-label field-label mb-1">
+              Customer {{ zoneForm.controls.type.value === 'Delivery' ? '*' : '(Delivery only)' }}
+            </label>
+            <select id="zoneCustomer" class="form-select custom-input" formControlName="customerId">
+              <option [ngValue]="null">
+                {{ zoneForm.controls.type.value === 'Delivery' ? 'Select customer...' : 'None (Non-Delivery zone)' }}
+              </option>
+              @for (customer of customersService.customers(); track customer.id) {
+                <option [ngValue]="customer.id">{{ customer.name }}</option>
+              }
+            </select>
+            @if (
+              zoneForm.controls.type.value === 'Delivery' &&
+              (zoneForm.controls.customerId.touched || zoneForm.controls.customerId.dirty) &&
+              zoneForm.controls.customerId.invalid
+            ) {
+              <small class="field-error d-block mt-1">Customer is required for Delivery zones.</small>
+            }
+          </div>
+
+          <div class="col-12 col-md-4">
+            <label for="zoneLat" class="form-label field-label mb-1">Latitude *</label>
+            <input
+              id="zoneLat"
+              type="number"
+              step="0.000001"
+              class="form-control custom-input"
+              formControlName="latitude"
+            />
+            @if ((zoneForm.controls.latitude.touched || zoneForm.controls.latitude.dirty) && zoneForm.controls.latitude.invalid) {
+              @if (zoneForm.controls.latitude.hasError('required')) {
+                <small class="field-error d-block mt-1">Latitude is required.</small>
+              } @else {
+                <small class="field-error d-block mt-1">Latitude must be between -90 and 90.</small>
+              }
+            }
+          </div>
+
+          <div class="col-12 col-md-4">
+            <label for="zoneLng" class="form-label field-label mb-1">Longitude *</label>
+            <input
+              id="zoneLng"
+              type="number"
+              step="0.000001"
+              class="form-control custom-input"
+              formControlName="longitude"
+            />
+            @if ((zoneForm.controls.longitude.touched || zoneForm.controls.longitude.dirty) && zoneForm.controls.longitude.invalid) {
+              @if (zoneForm.controls.longitude.hasError('required')) {
+                <small class="field-error d-block mt-1">Longitude is required.</small>
+              } @else {
+                <small class="field-error d-block mt-1">Longitude must be between -180 and 180.</small>
+              }
+            }
+          </div>
+
+          <div class="col-12 col-md-4">
+            <label for="zoneRadius" class="form-label field-label mb-1">Radius (Meters) *</label>
+            <input
+              id="zoneRadius"
+              type="number"
+              step="10"
+              min="0.1"
+              class="form-control custom-input"
+              formControlName="radiusMeters"
+            />
+            @if ((zoneForm.controls.radiusMeters.touched || zoneForm.controls.radiusMeters.dirty) && zoneForm.controls.radiusMeters.invalid) {
+              @if (zoneForm.controls.radiusMeters.hasError('required')) {
+                <small class="field-error d-block mt-1">Radius is required.</small>
+              } @else {
+                <small class="field-error d-block mt-1">Radius must be greater than 0 meters.</small>
+              }
+            }
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="field-label mb-1">Click on the map to pick the centre</div>
+          <div #zoneMapContainer class="zone-map-box"></div>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-end gap-2 flex-wrap">
+          <button type="button" class="btn btn-outline-secondary btn-filter-action" (click)="closeForm()">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary btn-add-main" [disabled]="zonesService.isSubmitting()">
+            {{ zonesService.isSubmitting() ? 'Saving...' : editingZone() ? 'Save Changes' : 'Create Zone' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <div class="surface-card p-0 overflow-hidden">
+    @if (zonesService.isLoading()) {
+      <div class="state-box">Loading zones...</div>
+    } @else if (zonesService.zones().length === 0) {
+      <div class="state-box">No zones found.</div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table data-table mb-0">
+          <thead>
+            <tr>
+              <th>
+                <app-sort-header
+                  label="Name"
+                  field="name"
+                  [activeSortBy]="sortBy()"
+                  [activeSortDescending]="sortDescending()"
+                  (sortToggle)="onSortToggle($event)"
+                />
+              </th>
+              <th>
+                <app-sort-header
+                  label="Type"
+                  field="type"
+                  [activeSortBy]="sortBy()"
+                  [activeSortDescending]="sortDescending()"
+                  (sortToggle)="onSortToggle($event)"
+                />
+              </th>
+              <th>Customer</th>
+              <th>
+                <app-sort-header
+                  label="Radius (m)"
+                  field="radiusMeters"
+                  [activeSortBy]="sortBy()"
+                  [activeSortDescending]="sortDescending()"
+                  (sortToggle)="onSortToggle($event)"
+                />
+              </th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (zone of zonesService.zones(); track zone.id) {
+              <tr>
+                <td class="strong-cell">{{ zone.name }}</td>
+                <td>
+                  <span class="type-badge" [attr.data-type]="zonesService.normalizeZoneType(zone.type)">
+                    {{ zonesService.normalizeZoneType(zone.type) }}
+                  </span>
+                </td>
+                <td>{{ getCustomerDisplay(zone) }}</td>
+                <td>{{ zone.radiusMeters }} m</td>
+                <td>
+                  <div class="d-flex align-items-center justify-content-end gap-2">
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary btn-row-action"
+                      [disabled]="zonesService.isSubmitting()"
+                      (click)="openEditForm(zone)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-row-danger"
+                      [disabled]="zonesService.isSubmitting()"
+                      (click)="deleteZone(zone)"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination-bar
+        [pageNumber]="zonesService.pageNumber()"
+        [pageSize]="zonesService.pageSize()"
+        [totalCount]="zonesService.totalCount()"
+        [totalPages]="zonesService.totalPages()"
+        [hasPreviousPage]="zonesService.hasPreviousPage()"
+        [hasNextPage]="zonesService.hasNextPage()"
+        [isLoading]="zonesService.isLoading()"
+        [pageSizes]="pageSizes"
+        itemLabel="zones"
+        (pageChange)="goToPage($event)"
+        (pageSizeChange)="onPageSizeChange($event)"
+      />
+    }
+  </div>
+</section>

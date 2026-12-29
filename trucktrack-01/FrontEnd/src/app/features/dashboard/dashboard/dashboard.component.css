@@ -1,0 +1,91 @@
+:host {
+  display: block;
+}
+
+.surface-card,
+.kpi-card {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.kpi-card {
+  min-height: 150px;
+}
+
+.kpi-value {
+  font-size: 2.35rem;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.kpi-icon {
+  width: 36px;
+  height: 36px;
+  font-size: 1rem;
+}
+
+.kpi-icon--trucks {
+  background-color: #dbeafe;
+  color: #2563eb;
+}
+
+.kpi-icon--trips {
+  background-color: #e0e7ff;
+  color: #4f46e5;
+}
+
+.kpi-icon--ontime {
+  background-color: #dcfce7;
+  color: #16a34a;
+}
+
+.kpi-icon--alerts {
+  background-color: #fef3c7;
+  color: #d97706;
+}
+
+.chart-box {
+  height: 220px;
+}
+
+.chart-box--lg {
+  min-height: 310px;
+}
+
+.alert-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.7rem;
+  border-radius: 8px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.alert-summary-pill strong {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.alert-item-card {
+  border-radius: 10px;
+}
+
+.alert-dot {
+  width: 10px;
+  height: 10px;
+}
+
+.alert-dot--speeding {
+  background-color: #f59e0b;
+}
+
+.alert-dot--restricted {
+  background-color: #ef4444;
+}

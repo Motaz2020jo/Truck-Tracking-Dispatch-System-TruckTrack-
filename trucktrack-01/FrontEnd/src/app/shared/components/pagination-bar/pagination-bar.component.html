@@ -1,0 +1,52 @@
+<div class="pagination-footer d-flex flex-wrap align-items-center justify-content-between gap-3 px-4 py-3 bg-white">
+  <div class="pagination-meta d-flex flex-wrap align-items-center gap-2">
+    <span>
+      Showing {{ startItem() }} to {{ endItem() }} of {{ totalCount() }} {{ itemLabel() }}
+    </span>
+    <select
+      class="form-select form-select-sm w-auto"
+      aria-label="Items per page"
+      [value]="pageSize()"
+      [disabled]="isLoading()"
+      (change)="onPageSizeSelect($any($event.target).value)"
+    >
+      @for (size of pageSizes(); track size) {
+        <option [value]="size" [selected]="size === pageSize()">
+          {{ size }} / page
+        </option>
+      }
+    </select>
+  </div>
+
+  <div class="pagination-group d-flex align-items-center gap-1 flex-wrap" role="navigation" aria-label="Pagination">
+    <button
+      type="button"
+      class="btn btn-sm btn-page-item btn-page-prev"
+      [disabled]="!hasPreviousPage() || isLoading()"
+      (click)="goToPreviousPage()"
+    >
+      Previous
+    </button>
+
+    @for (page of pageNumbers(); track page) {
+      <button
+        type="button"
+        class="btn btn-sm btn-page-item"
+        [class.active]="page === pageNumber()"
+        [disabled]="isLoading()"
+        (click)="goToPage(page)"
+      >
+        {{ page }}
+      </button>
+    }
+
+    <button
+      type="button"
+      class="btn btn-sm btn-page-item btn-page-next"
+      [disabled]="!hasNextPage() || isLoading()"
+      (click)="goToNextPage()"
+    >
+      Next
+    </button>
+  </div>
+</div>

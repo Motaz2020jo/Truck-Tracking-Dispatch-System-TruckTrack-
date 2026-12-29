@@ -1,0 +1,33 @@
+.detail-grid {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  row-gap: 0.65rem;
+  column-gap: 1rem;
+  font-size: 0.875rem;
+}
+
+.detail-grid dt {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.detail-grid dd {
+  margin: 0;
+  color: #1e293b;
+  word-break: break-word;
+}
+
+.map-placeholder {
+  width: 100%;
+  min-height: 320px;
+}
+
+@media (max-width: 576px) {
+  .detail-grid {
+    grid-template-columns: 110px 1fr;
+  }
+
+  .map-placeholder {
+    min-height: 240px;
+  }
+}

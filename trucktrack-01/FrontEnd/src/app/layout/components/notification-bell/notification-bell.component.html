@@ -1,0 +1,110 @@
+<div class="nav-item dropdown position-relative">
+  <button
+    type="button"
+    class="nav-link btn btn-link text-dark position-relative px-2 py-1 rounded-circle lh-1"
+    aria-label="Notifications"
+    [attr.aria-expanded]="isOpen()"
+    (click)="toggleDropdown()"
+  >
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+      <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+    </svg>
+
+    @if (notificationService.hasUnread()) {
+      <span
+        class="position-absolute top-0 end-0 badge rounded-pill bg-danger"
+        style="font-size: 0.65rem;"
+      >
+        {{ notificationService.unreadCount() > 99 ? '99+' : notificationService.unreadCount() }}
+      </span>
+    }
+  </button>
+
+  @if (isOpen()) {
+    <div
+      class="position-fixed top-0 start-0 w-100 h-100"
+      style="z-index: 1040;"
+      (click)="closeDropdown()"
+    ></div>
+
+    <div
+      class="dropdown-menu dropdown-menu-end show shadow-lg border-0 rounded-4 p-0 mt-2 overflow-hidden notification-dropdown"
+      style="z-index: 1050;"
+      role="menu"
+    >
+      <div
+        class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom bg-light-subtle"
+      >
+        <div class="d-flex align-items-center gap-2">
+          <span class="fw-semibold small text-dark">Notifications</span>
+          @if (notificationService.hasUnread()) {
+            <span class="badge rounded-pill bg-primary-subtle text-primary">
+              {{ notificationService.unreadCount() }} new
+            </span>
+          }
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-link btn-sm p-0 text-decoration-none small"
+          [disabled]="!notificationService.hasUnread()"
+          (click)="onMarkAllAsRead()"
+        >
+          Mark all read
+        </button>
+      </div>
+
+      <div class="notification-list overflow-x-hidden">
+        @if (notificationService.isLoading() && notificationService.notifications().length === 0) {
+          <div class="text-center py-4">
+            <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+          </div>
+        } @else if (notificationService.notifications().length === 0) {
+          <div class="text-center text-secondary small py-4 px-3">No notifications yet.</div>
+        } @else {
+          <div class="list-group list-group-flush">
+            @for (item of notificationService.notifications(); track item.id) {
+              <button
+                type="button"
+                class="list-group-item list-group-item-action text-start px-3 py-2 border-0 border-bottom"
+                [class.bg-primary-subtle]="!item.isRead"
+                [class.bg-opacity-25]="!item.isRead"
+                (click)="onNotificationClick(item)"
+              >
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <span class="fw-semibold small text-dark text-truncate">{{ item.title }}</span>
+                  @if (!item.isRead) {
+                    <span
+                      class="rounded-circle bg-primary flex-shrink-0 mt-1"
+                      style="width: 7px; height: 7px;"
+                    ></span>
+                  }
+                </div>
+
+                <p class="small text-secondary text-break mb-1 mt-1 lh-sm">
+                  {{ item.message }}
+                </p>
+
+                <span class="text-muted d-block" style="font-size: 0.72rem;">
+                  {{ item.createdAt | date: 'MMM d, h:mm a':'UTC' }}
+                </span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

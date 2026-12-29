@@ -1,0 +1,95 @@
+@import 'leaflet/dist/leaflet.css';
+
+.btn-back-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  border: 1px solid #dbeafe;
+  background-color: #eff6ff;
+  color: #2563eb;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-back-soft:hover {
+  background-color: #dbeafe;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.32rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.status-pill--active {
+  background-color: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+.status-pill--inactive {
+  background-color: #f8fafc;
+  border-color: #e2e8f0;
+  color: #475569;
+}
+
+.info-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background-color: #eff6ff;
+  color: #2563eb;
+}
+
+.kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.kv-row {
+  display: flex;
+  align-items: baseline;
+  gap: 1.5rem;
+  font-size: 0.9rem;
+}
+
+.kv-row dt {
+  min-width: 110px;
+  font-weight: 400;
+  color: #64748b;
+}
+
+.kv-row dd {
+  margin: 0;
+  font-weight: 500;
+  color: #0f172a;
+  word-break: break-word;
+}
+
+.customer-map {
+  width: 100%;
+  height: 420px;
+  border-radius: 12px;
+  overflow: hidden;
+  z-index: 1;
+}
+
+:host ::ng-deep .leaflet-control-attribution {
+  font-size: 10px;
+  opacity: 0.65;
+  background: rgba(255, 255, 255, 0.75) !important;
+}

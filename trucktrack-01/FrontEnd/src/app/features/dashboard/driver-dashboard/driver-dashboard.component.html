@@ -1,0 +1,104 @@
+<div class="container-fluid py-4">
+  <div class="mb-4">
+    <h1 class="h3 mb-1">My Dashboard</h1>
+    <p class="text-muted mb-0">Monthly performance and alert summary</p>
+  </div>
+
+  @if (errorMessage()) {
+    <div
+      class="alert alert-danger alert-dismissible fade show d-flex align-items-center justify-content-between gap-3 p-4 fs-5 rounded-3 border-start border-4 border-danger shadow-sm"
+      role="alert"
+    >
+      <div class="d-flex align-items-center gap-3">
+        <i class="bi bi-exclamation-triangle-fill fs-3 flex-shrink-0"></i>
+        <span>{{ errorMessage() }}</span>
+      </div>
+      <button
+        type="button"
+        class="btn btn-outline-danger btn-sm fw-semibold flex-shrink-0"
+        (click)="dismissError()"
+      >
+        Dismiss
+      </button>
+    </div>
+  } @else if (isLoading() && !dashboard()) {
+    <div class="row g-3">
+      @for (_ of [1, 2, 3]; track $index) {
+        <div class="col-12 col-md-4">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-body placeholder-glow py-4">
+              <span class="placeholder col-6 mb-3 d-block"></span>
+              <span class="placeholder col-4 placeholder-lg d-block mb-2"></span>
+              <span class="placeholder col-8 d-block"></span>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  } @else if (dashboard(); as data) {
+    <div class="row g-3">
+      <!-- Trips this month -->
+      <div class="col-12 col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body d-flex flex-column justify-content-between">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="text-muted fw-medium">Trips this month</span>
+              <span class="kpi-icon bg-primary-subtle text-primary">
+                <i class="bi bi-truck"></i>
+              </span>
+            </div>
+            <div>
+              <div class="display-6 fw-bold mb-1">{{ data.tripsThisMonth }}</div>
+              <div class="small text-muted">Assigned &amp; completed this month</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- On-time rate -->
+      <div class="col-12 col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body d-flex flex-column justify-content-between">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="text-muted fw-medium">On-time rate</span>
+              <span class="kpi-icon bg-success-subtle text-success">
+                <i class="bi bi-check-circle"></i>
+              </span>
+            </div>
+            <div>
+              <div class="display-6 fw-bold mb-1">{{ data.onTimeRate + '%' }}</div>
+              <div class="small text-muted">Delivered on schedule</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alerts -->
+      <div class="col-12 col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body d-flex flex-column justify-content-between">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="text-muted fw-medium">Alerts</span>
+              <span class="kpi-icon bg-warning-subtle text-warning">
+                <i class="bi bi-exclamation-triangle"></i>
+              </span>
+            </div>
+            <div>
+              <div class="display-6 fw-bold mb-1">{{ data.alertsCount }}</div>
+              <div class="small text-muted">Triggered on your trips</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <div class="card border-0 shadow-sm">
+      <div class="card-body d-flex align-items-center justify-content-between gap-3 p-4">
+        <span class="text-muted">Dashboard data is unavailable right now.</span>
+        <button type="button" class="btn btn-outline-primary btn-sm" (click)="retryLoad()">
+          Retry
+        </button>
+      </div>
+    </div>
+  }
+</div>

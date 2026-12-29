@@ -1,0 +1,14 @@
+<button
+  type="button"
+  class="btn btn-link p-0 text-decoration-none fw-semibold text-dark d-inline-flex flex-column align-items-start lh-1 gap-1"
+  (click)="onClick()"
+>
+  <span>{{ label() }}</span>
+  <span
+    class="small"
+    [class.text-primary]="isActive()"
+    [class.text-muted]="!isActive()"
+  >
+    {{ indicator() }}
+  </span>
+</button>

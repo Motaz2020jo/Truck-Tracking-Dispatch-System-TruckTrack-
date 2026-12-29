@@ -1,0 +1,315 @@
+<!-- Track form events signal so touched/validation states trigger zoneless UI updates -->
+
+<div class="container-fluid p-0">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h3 mb-1"><strong>Plan New Trip</strong></h1>
+      <p class="text-muted mb-0">
+        Create a trip for an active customer with ordered delivery stops.
+      </p>
+    </div>
+    <a routerLink="/trips" class="btn btn-outline-secondary"> &larr; Back to Trips </a>
+  </div>
+
+  @if (tripService.error()) {
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+      <strong>Error:</strong> {{ tripService.error() }}
+      <button type="button" class="btn-close" (click)="tripService.clearError()"></button>
+    </div>
+  }
+
+  <form
+    [formGroup]="tripForm"
+    (ngSubmit)="onSubmit()"
+    [attr.data-form-sync]="formEvents() ? null : null"
+  >
+    <div class="row">
+      <!-- Left column: Trip details, customer snapshot, and ordered stops -->
+      <div class="col-lg-7">
+        <!-- Section 1: Trip Details & Schedule -->
+        <div class="card mb-3">
+          <div class="card-header">
+            <h5 class="card-title mb-0">1. Trip Details & Schedule</h5>
+          </div>
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-md-12">
+                <label class="form-label">
+                  Trip Reference <span class="text-danger">*</span>
+                </label>
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="reference"
+                  placeholder="e.g. TRP-2026-0105"
+                  [class.is-invalid]="
+                    tripForm.get('reference')?.invalid && tripForm.get('reference')?.touched
+                  "
+                />
+                @if (
+                  tripForm.get('reference')?.touched &&
+                  tripForm.get('reference')?.errors?.['required']
+                ) {
+                  <div class="invalid-feedback">Trip reference is required.</div>
+                }
+                @if (tripForm.get('reference')?.errors?.['maxlength']) {
+                  <div class="invalid-feedback">Reference must not exceed 50 characters.</div>
+                }
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label"> Planned Start <span class="text-danger">*</span> </label>
+                <input
+                  type="datetime-local"
+                  class="form-control"
+                  formControlName="plannedStart"
+                  [class.is-invalid]="
+                    tripForm.get('plannedStart')?.invalid && tripForm.get('plannedStart')?.touched
+                  "
+                />
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">
+                  Expected Arrival <span class="text-danger">*</span>
+                </label>
+                <input
+                  type="datetime-local"
+                  class="form-control"
+                  formControlName="expectedArrival"
+                  [class.is-invalid]="
+                    (tripForm.get('expectedArrival')?.invalid ||
+                      tripForm.errors?.['invalidDateRange']) &&
+                    tripForm.get('expectedArrival')?.touched
+                  "
+                />
+                @if (
+                  tripForm.errors?.['invalidDateRange'] && tripForm.get('expectedArrival')?.touched
+                ) {
+                  <div class="invalid-feedback d-block">
+                    Expected arrival must be after the planned start time.
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Customer & Trip Contact Snapshot -->
+        <div class="card mb-3">
+          <div class="card-header">
+            <h5 class="card-title mb-0">2. Customer & Trip Contact Snapshot</h5>
+          </div>
+          <div class="card-body">
+            <div class="mb-3">
+              <label class="form-label"> Active Customer <span class="text-danger">*</span> </label>
+              <select
+                class="form-select"
+                formControlName="customerId"
+                (change)="onCustomerChange()"
+                [class.is-invalid]="
+                  tripForm.get('customerId')?.invalid && tripForm.get('customerId')?.touched
+                "
+              >
+                <option [ngValue]="null" disabled>
+                  {{
+                    tripService.isLoadingCustomers()
+                      ? 'Loading active customers...'
+                      : '-- Select an active customer --'
+                  }}
+                </option>
+                @for (customer of tripService.activeCustomers(); track customer.id) {
+                  <option [ngValue]="customer.id">{{ customer.name }}</option>
+                }
+              </select>
+              @if (tripForm.get('customerId')?.touched && tripForm.get('customerId')?.invalid) {
+                <div class="invalid-feedback">Please select an active customer.</div>
+              }
+            </div>
+
+            <div class="alert alert-light border py-2 px-3 small text-muted mb-3">
+              Contact details below are pre-filled from the selected customer and can be customized
+              for this trip only without affecting the customer record.
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label"> Contact Name <span class="text-danger">*</span> </label>
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="customerName"
+                  [class.is-invalid]="
+                    tripForm.get('customerName')?.invalid && tripForm.get('customerName')?.touched
+                  "
+                />
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label"> Contact Phone <span class="text-danger">*</span> </label>
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="customerPhone"
+                  [class.is-invalid]="
+                    tripForm.get('customerPhone')?.invalid && tripForm.get('customerPhone')?.touched
+                  "
+                />
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label"> Contact Email <span class="text-danger">*</span> </label>
+                <input
+                  type="email"
+                  class="form-control"
+                  formControlName="customerEmail"
+                  [class.is-invalid]="
+                    tripForm.get('customerEmail')?.invalid && tripForm.get('customerEmail')?.touched
+                  "
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Ordered Route Stops -->
+        <div class="card mb-3">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <div>
+              <h5 class="card-title mb-0">3. Ordered Route Stops</h5>
+              <small class="text-muted">
+                Must include at least one Delivery stop of the selected customer.
+              </small>
+            </div>
+            <button
+              type="button"
+              class="btn btn-sm btn-primary"
+              (click)="addStop()"
+              [disabled]="!hasSelectedCustomer() || tripService.isLoadingZones()"
+            >
+              + Add Stop
+            </button>
+          </div>
+
+          <div class="card-body">
+            @if (!hasSelectedCustomer()) {
+              <div class="text-center text-muted py-3">
+                Select a customer first to load their Delivery zones and available Warehouses.
+              </div>
+            } @else if (tripService.isLoadingZones()) {
+              <div class="text-center text-muted py-3">Loading zones...</div>
+            } @else {
+              <div formArrayName="stops" class="d-flex flex-column gap-2">
+                @for (stopCtrl of stopsArray.controls; track stopCtrl; let i = $index) {
+                  <div
+                    [formGroupName]="i"
+                    class="border rounded p-2 bg-light d-flex align-items-center gap-2"
+                  >
+                    <span class="badge bg-primary rounded-pill px-2 py-1"> #{{ i + 1 }} </span>
+
+                    <div class="flex-grow-1">
+                      <select
+                        class="form-select form-select-sm"
+                        formControlName="zoneId"
+                        (change)="onStopZoneSelected()"
+                        [class.is-invalid]="
+                          stopCtrl.get('zoneId')?.invalid && stopCtrl.get('zoneId')?.touched
+                        "
+                      >
+                        <option [ngValue]="null" disabled>-- Select stop zone --</option>
+                        @if (tripService.deliveryZones().length > 0) {
+                          <optgroup label="Customer Delivery Zones">
+                            @for (z of tripService.deliveryZones(); track z.id) {
+                              <option [ngValue]="z.id">{{ z.name }} (Delivery)</option>
+                            }
+                          </optgroup>
+                        }
+                        @if (tripService.warehouseZones().length > 0) {
+                          <optgroup label="Warehouses">
+                            @for (z of tripService.warehouseZones(); track z.id) {
+                              <option [ngValue]="z.id">{{ z.name }} (Warehouse)</option>
+                            }
+                          </optgroup>
+                        }
+                      </select>
+                    </div>
+
+                    @if (getZoneById(stopCtrl.get('zoneId')?.value); as selectedZone) {
+                      <span
+                        class="badge"
+                        [ngClass]="selectedZone.type === 'Delivery' ? 'bg-success' : 'bg-info'"
+                      >
+                        {{ selectedZone.type }}
+                      </span>
+                    }
+
+                    <div class="btn-group btn-group-sm">
+                      <button
+                        type="button"
+                        class="btn btn-outline-secondary"
+                        title="Move Up"
+                        (click)="moveStop(i, -1)"
+                        [disabled]="i === 0"
+                      >
+                        &uarr;
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-outline-secondary"
+                        title="Move Down"
+                        (click)="moveStop(i, 1)"
+                        [disabled]="i === stopsArray.length - 1"
+                      >
+                        &darr;
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-outline-danger"
+                        title="Remove Stop"
+                        (click)="removeStop(i)"
+                        [disabled]="stopsArray.length <= 1"
+                      >
+                        &times;
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+
+              @if (stopsArray.touched && stopsArray.errors?.['missingDeliveryStop']) {
+                <div class="text-danger small mt-2">
+                  At least one stop must be a <strong>Delivery</strong> zone belonging to the
+                  selected customer.
+                </div>
+              }
+            }
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mb-4">
+          <a routerLink="/trips" class="btn btn-light">Cancel</a>
+          <button type="submit" class="btn btn-primary" [disabled]="tripService.isSubmitting()">
+            {{ tripService.isSubmitting() ? 'Creating Trip...' : 'Create Planned Trip' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Right column: Interactive Leaflet route preview -->
+      <div class="col-lg-5">
+        <div class="card sticky-top" style="top: 1rem">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">Route Stops Preview</h5>
+            <span class="badge bg-secondary">Status: Planned</span>
+          </div>
+          <div class="card-body p-0">
+            <div #routePreviewMap class="route-preview-map"></div>
+          </div>
+          <div class="card-footer small text-muted d-flex justify-content-between">
+            <span><span class="legend-dot bg-primary"></span> Warehouse</span>
+            <span> <span class="legend-dot bg-success"></span> Customer Delivery </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
